@@ -1,10 +1,9 @@
-import Link from "next/link"
 import { logoutTeacher } from "@/app/actions"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
+import { DashNav, type NavGroup } from "@/components/dash-nav"
+import { Button } from "@/components/ui/button"
 import { requireTeacher } from "@/lib/teacher"
 
-const NAV: { group: string; links: [string, string][] }[] = [
+const NAV: NavGroup[] = [
   { group: "", links: [["/dashboard", "Overview"]] },
   {
     group: "Content",
@@ -50,41 +49,26 @@ export default async function DashboardLayout({
   const teacher = await requireTeacher()
 
   return (
-    <div className="flex flex-col gap-6 md:flex-row">
-      <aside className="flex shrink-0 flex-col gap-4 text-sm md:w-48">
-        <div>
-          <p className="font-semibold">{teacher.displayName}</p>
+    <div className="flex flex-col gap-6 md:flex-row md:gap-8">
+      <aside className="flex shrink-0 flex-col gap-5 md:sticky md:top-6 md:w-52 md:self-start">
+        <div className="rounded-xl border bg-background px-3 py-3">
+          <p className="truncate font-semibold">{teacher.displayName}</p>
           <form action={logoutTeacher}>
-            <Button type="submit" variant="link" size="sm" className="px-0">
+            <Button
+              type="submit"
+              variant="link"
+              size="sm"
+              className="h-auto px-0 text-muted-foreground"
+            >
               Sign out
             </Button>
           </form>
         </div>
-        {NAV.map(({ group, links }) => (
-          <nav key={group || "main"} className="flex flex-col gap-0.5">
-            {group && <Separator className="mb-2" />}
-            {group && (
-              <span className="text-xs font-medium text-muted-foreground uppercase">
-                {group}
-              </span>
-            )}
-            {links.map(([href, label]) => (
-              <Link
-                key={href}
-                href={href}
-                className={buttonVariants({
-                  variant: "ghost",
-                  size: "sm",
-                  className: "justify-start",
-                })}
-              >
-                {label}
-              </Link>
-            ))}
-          </nav>
-        ))}
+        <DashNav groups={NAV} />
       </aside>
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1 rounded-2xl border bg-background p-4 sm:p-6">
+        {children}
+      </div>
     </div>
   )
 }

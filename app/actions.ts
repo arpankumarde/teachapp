@@ -50,7 +50,7 @@ export async function sendOtp(_: OtpState, form: FormData): Promise<OtpState> {
     .toLowerCase()
   const turnstileToken =
     String(form.get("cf-turnstile-response") ?? "") || undefined
-  if (method === "mobile" && !/^d{10}$/.test(identifier)) {
+  if (method === "mobile" && !/^\d{10}$/.test(identifier)) {
     return {
       step: "start",
       method,
@@ -58,7 +58,7 @@ export async function sendOtp(_: OtpState, form: FormData): Promise<OtpState> {
       error: "Enter a 10 digit mobile number",
     }
   }
-  if (method === "email" && !/^[^s@]+@[^s@]+.[^s@]+$/.test(identifier)) {
+  if (method === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
     return {
       step: "start",
       method,

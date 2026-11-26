@@ -1,0 +1,112 @@
+// Pure product helpers, safe to import from client components.
+
+export type Kind = "course" | "test" | "live" | "notes" | "bundle"
+export const KINDS: Kind[] = ["course", "test", "live", "notes", "bundle"]
+
+export type Item = {
+  id: number
+  slug: string
+  title: string
+  description?: string | null
+  thumbnailUrl?: string | null
+  thumbnailImageUrl?: string | null
+  price: number
+  discountPrice?: number | null
+  originalPrice?: number | null
+  startTime?: string | null
+  itemCount?: number
+  examName?: string | null
+  language?: string | null
+  rating?: number | null
+  reviewsCount?: number | null
+  avgRating?: number | string | null
+  ratingsCount?: number | null
+  durationMinutes?: number | null
+  totalQuestions?: number | null
+  totalTests?: number | null
+  pageCount?: number | null
+  fileCount?: number | null
+  category?: string | null
+}
+
+export function effectivePrice(item: Item) {
+  if (item.discountPrice != null && item.discountPrice < item.price)
+    return item.discountPrice
+  return item.price
+}
+
+export function rupees(n: number) {
+  return n === 0 ? "Free" : `₹${n.toLocaleString("en-IN")}`
+}
+
+export function listPrice(item: Item) {
+  return Math.max(item.originalPrice ?? 0, item.price)
+}
+
+export function savingPercent(item: Item) {
+  const list = listPrice(item)
+  const price = effectivePrice(item)
+  if (!list || price >= list) return 0
+  return Math.round(((list - price) / list) * 100)
+}
+
+function plural(n: number, one: string, many = `${one}s`) {
+  return `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`
+}
+
+function hours(minutes: number) {
+  if (minutes < 60) return plural(minutes, "minute")
+  return plural(Math.round(minutes / 60), "hour")
+}
+
+export type Fact = { label: string; value: string }
+
+// What a buyer gets, from whichever counts this kind of item carries.
+export function factsOf(item: Item): Fact[] {
+  const facts: Fact[] = []
+  if (item.totalTests)
+    facts.push({
+      label: "Tests",
+      value: plural(item.totalTests, "test"),
+    })
+  if (item.totalQuestions)
+    facts.push({
+      label: "Questions",
+      value: plural(item.totalQuestions, "question"),
+    })
+  if (item.durationMinutes)
+    facts.push({
+      label: item.totalTests && item.totalTests > 1 ? "Total time" : "Duration",
+      value: hours(item.durationMinutes),
+    })
+  if (item.pageCount)
+    facts.push({ label: "Pages", value: plural(item.pageCount, "page") })
+  if (item.fileCount && item.fileCount > 1)
+    facts.push({ label: "Files", value: plural(item.fileCount, "file") })
+  if (item.itemCount != null)
+    facts.push({ label: "Included", value: plural(item.itemCount, "item") })
+  if (item.language) facts.push({ label: "Language", value: item.language })
+  return facts
+}
+
+export function ratingOf(item: Item) {
+  const value = Number(item.rating ?? item.avgRating ?? 0)
+  const count = item.reviewsCount ?? item.ratingsCount ?? 0
+  if (!value || !count) return null
+  return { value: value.toFixed(1), count }
+}
+
+// Some catalogue rows carry the literal string "undefined" for a missing description.
+export function descriptionOf(item: Item) {
+  const text = item.description?.trim()
+  if (!text || text === "undefined" || text === "null") return null
+  return text
+}
+
+export const KIND_NOUN: Record<Kind, string> = {
+  course: "course",
+  test: "test series",
+  live: "live test",
+  notes: "study notes",
+  bundle: "bundle",
+}

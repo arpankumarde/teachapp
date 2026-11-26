@@ -7,7 +7,7 @@ const ALLOWED: Record<Audience, RegExp> = {
   teacher:
     /^(teacher|mentorship|payment\/payu\/recurring|payment\/payu\/subscription|upload|upload-limits|exams|exam-subjects|files|auth\/session|auth\/send_otp|auth\/verify_otp|auth\/send-email-otp|auth\/verify-email-otp|tests\/details|courses\/details|live-tests\/details|shop\/details|bundles\/details|reviews)(\/|$)/,
   student:
-    /^(student|reader|courses|tests|live-tests|shop|bundles|files|reviews|orders|cart|promo-codes|exams|upload|auth\/session)(\/|$)/,
+    /^(student|reader|courses|tests|live-tests|shop|bundles|files|reviews|orders|cart|promo-codes|exams|upload|mentorship|payment\/cashfree\/verify|auth\/session)(\/|$)/,
 }
 
 export async function proxy(

@@ -28,7 +28,12 @@ export function BuyButton({
       <form action={action}>
         <input type="hidden" name="kind" value={kind} />
         <input type="hidden" name="slug" value={slug} />
-        <Button type="submit" disabled={pending || state.status === "pay"}>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-12 w-full text-base"
+          disabled={pending || state.status === "pay"}
+        >
           {pending
             ? "Please wait..."
             : state.status === "pay"

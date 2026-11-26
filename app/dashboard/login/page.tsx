@@ -13,9 +13,11 @@ export default async function TeacherLoginPage() {
   if (await getTeacher()) redirect("/dashboard")
 
   return (
-    <Card className="mx-auto max-w-sm">
+    <Card className="mx-auto mt-8 w-full max-w-md rounded-3xl">
       <CardHeader>
-        <CardTitle>Teacher sign in</CardTitle>
+        <CardTitle className="font-display text-2xl font-semibold">
+          Teacher sign in
+        </CardTitle>
         <CardDescription>
           Use the mobile number or email on your Testkart teacher account.
         </CardDescription>

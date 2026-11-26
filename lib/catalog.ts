@@ -1,23 +1,9 @@
 import { notFound } from "next/navigation"
 import { api, ApiError } from "./api"
 import { getTenantSlug } from "./tenant"
+import type { Item, Kind } from "./product"
 
-export type Kind = "course" | "test" | "live" | "notes" | "bundle"
-export const KINDS: Kind[] = ["course", "test", "live", "notes", "bundle"]
-
-export type Item = {
-  id: number
-  slug: string
-  title: string
-  description?: string | null
-  thumbnailUrl?: string | null
-  thumbnailImageUrl?: string | null
-  price: number
-  discountPrice?: number | null
-  originalPrice?: number | null
-  startTime?: string | null
-  itemCount?: number
-}
+export * from "./product"
 
 export type Profile = {
   teacher: {
@@ -28,6 +14,10 @@ export type Profile = {
     bio: string | null
     tagline: string | null
     academyName: string | null
+    languages?: string[]
+    location?: string | null
+    expertiseAreas?: string[]
+    yearsOfExperience?: number | null
   }
   courses: Item[]
   tests: Item[]
@@ -73,14 +63,4 @@ export async function getTenantItem(kind: Kind, slug: string) {
   const item = itemsOf(profile, kind).find((i) => i.slug === slug)
   if (!item) notFound()
   return { profile, item }
-}
-
-export function effectivePrice(item: Item) {
-  if (item.discountPrice != null && item.discountPrice < item.price)
-    return item.discountPrice
-  return item.price
-}
-
-export function rupees(n: number) {
-  return n === 0 ? "Free" : `Rs ${n.toLocaleString("en-IN")}`
 }

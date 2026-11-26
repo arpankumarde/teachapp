@@ -4,10 +4,12 @@ import {
   LibraryList,
   type LibraryRow,
 } from "@/app/learn/_components/library-list"
+import { CONTAINER } from "@/components/site/shell"
 import { buttonVariants } from "@/components/ui/button"
 import { api } from "@/lib/api"
 import { getTenantProfile } from "@/lib/catalog"
 import { getToken } from "@/lib/session"
+import { cn } from "@/lib/utils"
 
 const MORE = [
   { href: "/learn/notes", label: "Study notes" },
@@ -104,9 +106,11 @@ export default async function LibraryPage() {
   ]
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={cn(CONTAINER, "flex flex-col gap-6 pt-10")}>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="me-auto text-xl font-semibold">My library</h1>
+        <h1 className="me-auto font-display text-3xl font-semibold sm:text-4xl">
+          My library
+        </h1>
         {MORE.map((l) => (
           <Link
             key={l.href}

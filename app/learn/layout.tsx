@@ -1,14 +1,17 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { Loading } from "@/components/dash"
+import { CONTAINER } from "@/components/site/shell"
 import { buttonVariants } from "@/components/ui/button"
 import { getTenantProfile } from "@/lib/catalog"
+import { cn } from "@/lib/utils"
 import { ScopeProvider, type Scope } from "./_lib/scope"
 
 const LINKS = [
   { href: "/library", label: "My library" },
   { href: "/learn/notes", label: "Study notes" },
   { href: "/learn/bundles", label: "Bundles" },
+  { href: "/learn/classes", label: "1:1 classes" },
   { href: "/learn/orders", label: "Orders" },
 ]
 
@@ -30,18 +33,20 @@ export default async function LearnLayout({
 
   return (
     <ScopeProvider scope={scope}>
-      <nav className="mb-4 flex flex-wrap gap-1">
-        {LINKS.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className={buttonVariants({ variant: "ghost", size: "sm" })}
-          >
-            {l.label}
-          </Link>
-        ))}
-      </nav>
-      <Suspense fallback={<Loading />}>{children}</Suspense>
+      <div className={cn(CONTAINER, "pt-6")}>
+        <nav className="mb-6 flex flex-wrap gap-1 border-b pb-3">
+          {LINKS.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className={buttonVariants({ variant: "ghost", size: "sm" })}
+            >
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <Suspense fallback={<Loading />}>{children}</Suspense>
+      </div>
     </ScopeProvider>
   )
 }

@@ -110,8 +110,10 @@ export function PageTitle({
   actions?: React.ReactNode
 }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-3">
-      <h1 className="me-auto text-xl font-semibold">{children}</h1>
+    <div className="mb-6 flex flex-wrap items-center gap-3">
+      <h1 className="me-auto font-display text-2xl font-semibold sm:text-3xl">
+        {children}
+      </h1>
       {actions}
     </div>
   )
