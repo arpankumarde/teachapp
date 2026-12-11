@@ -1,0 +1,13 @@
+.git
+.next
+.claude
+node_modules
+deploy
+*.tsbuildinfo
+next-env.d.ts
+.env*
+*.pem
+*.tar
+PLAN.md
+PRODUCT.md
+README.md
