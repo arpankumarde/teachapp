@@ -323,8 +323,8 @@ export default async function ItemPage({
                     aria-hidden
                   />
                   {price === 0
-                    ? "Added to your library straight away."
-                    : "Opens in your library as soon as payment goes through."}
+                    ? "Added to your dashboard straight away."
+                    : "Opens in your dashboard as soon as payment goes through."}
                 </li>
                 {price > 0 && (
                   <li className="flex gap-2.5">

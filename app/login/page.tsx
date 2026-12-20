@@ -9,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { getToken } from "@/lib/session"
+import { getUser } from "@/lib/session"
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -21,16 +21,15 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const next =
     typeof raw === "string" && raw.startsWith("/") && !raw.startsWith("//")
       ? raw
-      : "/library"
-  if (await getToken()) redirect(next)
+      : "/learn"
+  // Checked against the backend: an expired session must reach the form, not bounce back.
+  if (await getUser()) redirect(next)
 
   return (
     <div className="mx-auto w-full max-w-md px-4 pt-12 sm:pt-20">
       <Card className="gap-6 rounded-3xl py-8 [--card-spacing:--spacing(8)] max-sm:[--card-spacing:--spacing(5)]">
         <CardHeader>
-          <CardTitle className="text-2xl font-bold">
-            Sign in
-          </CardTitle>
+          <CardTitle className="text-2xl font-bold">Sign in</CardTitle>
           <CardDescription className="text-base">
             We will send a one-time code to your mobile or email. New here? The
             same step creates your account.

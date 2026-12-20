@@ -29,7 +29,12 @@ import {
 } from "@/lib/product"
 import { cn } from "@/lib/utils"
 
-export function imageOf(item: Item) {
+type CoverItem = Pick<
+  Item,
+  "title" | "thumbnailUrl" | "thumbnailImageUrl" | "category"
+>
+
+export function imageOf(item: CoverItem) {
   return item.thumbnailImageUrl || item.thumbnailUrl || null
 }
 
@@ -39,7 +44,7 @@ export function Cover({
   kind,
   className,
 }: {
-  item: Item
+  item: CoverItem
   kind: Kind
   className?: string
 }) {

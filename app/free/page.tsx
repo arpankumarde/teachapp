@@ -26,7 +26,7 @@ export default async function FreePage() {
       <PageHeader
         title="Free to try"
         icon={<SectionBadge kind="free" className="size-10" />}
-        lede="Sign in once and these open in your library at no cost. A good way to see how the paid tests and notes are made."
+        lede="Sign in once and these open in your dashboard at no cost. A good way to see how the paid tests and notes are made."
         meta={total ? `${total} free ${total === 1 ? "product" : "products"}` : null}
       />
       <div className={CONTAINER}>

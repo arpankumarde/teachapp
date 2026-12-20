@@ -1,21 +1,10 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import { Suspense } from "react"
-import { Loading } from "@/components/dash"
-import { CONTAINER } from "@/components/site/shell"
-import { buttonVariants } from "@/components/ui/button"
-import { getStoreProfile } from "@/lib/catalog"
+import { cookies } from "next/headers"
+import { getStoreProfile, shelvesOf } from "@/lib/catalog"
 import { flags } from "@/lib/flags"
-import { cn } from "@/lib/utils"
+import { getUser } from "@/lib/session"
+import { LearnShell } from "./_components/shell"
 import { ScopeProvider, type Scope } from "./_lib/scope"
-
-const LINKS = [
-  { href: "/library", label: "My library" },
-  { href: "/learn/notes", label: "Study notes" },
-  { href: "/learn/bundles", label: "Bundles" },
-  ...(flags.oneOnOne ? [{ href: "/learn/classes", label: "1:1 classes" }] : []),
-  { href: "/learn/orders", label: "Orders" },
-]
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -26,7 +15,11 @@ export default async function LearnLayout({
 }: {
   children: React.ReactNode
 }) {
-  const profile = await getStoreProfile()
+  const [profile, user, jar] = await Promise.all([
+    getStoreProfile(),
+    getUser(),
+    cookies(),
+  ])
   const scope: Scope = {
     teacherId: profile.teacher.id,
     teacherName: profile.teacher.displayName,
@@ -39,20 +32,15 @@ export default async function LearnLayout({
 
   return (
     <ScopeProvider scope={scope}>
-      <div className={cn(CONTAINER, "pt-6")}>
-        <nav className="mb-6 flex flex-wrap gap-1 border-b pb-3">
-          {LINKS.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={buttonVariants({ variant: "ghost", size: "sm" })}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-        <Suspense fallback={<Loading />}>{children}</Suspense>
-      </div>
+      <LearnShell
+        brand={profile.store}
+        userName={user?.displayName ?? null}
+        kinds={shelvesOf(profile).map((s) => s.kind)}
+        classes={flags.oneOnOne}
+        defaultOpen={jar.get("sidebar_state")?.value !== "false"}
+      >
+        {children}
+      </LearnShell>
     </ScopeProvider>
   )
 }

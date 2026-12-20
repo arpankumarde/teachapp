@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation"
 
-// The dashboard has its own shell, so the storefront header and footer skip it.
+// The dashboards have their own shells, so the storefront header and footer skip them.
 export function SiteChrome({
   header,
   footer,
@@ -12,7 +12,8 @@ export function SiteChrome({
   footer: React.ReactNode
   children: React.ReactNode
 }) {
-  if (usePathname().startsWith("/dashboard")) return children
+  const pathname = usePathname()
+  if (/^\/(dashboard|learn)(\/|$)/.test(pathname)) return children
   return (
     <div className="flex min-h-dvh flex-col">
       {header}

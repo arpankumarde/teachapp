@@ -217,7 +217,7 @@ export default async function AboutPage() {
             ) : (
               <p className="text-[0.9375rem] text-foreground/80">
                 For questions about a test or course, sign in and open it from
-                your library.
+                your dashboard.
                 {policies.refunds && (
                   <>
                     {" "}

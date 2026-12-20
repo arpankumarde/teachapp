@@ -297,7 +297,7 @@ export function LinkButton({
   return (
     <Link
       href={href}
-      className={buttonVariants({ variant: "outline", size: "sm" })}
+      className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
     >
       {children}
     </Link>

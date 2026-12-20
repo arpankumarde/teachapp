@@ -14,6 +14,7 @@ export type SessionUser = {
   id: number
   displayName?: string | null
   email?: string | null
+  mobileNumber?: string | null
   role?: "admin" | "teacher" | "student"
   slug?: string | null
   academyName?: string | null

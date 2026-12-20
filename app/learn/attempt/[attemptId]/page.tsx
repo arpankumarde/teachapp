@@ -1,7 +1,7 @@
 "use client"
 
 import { useParams, useSearchParams } from "next/navigation"
-import { ErrorText, Loading } from "@/components/dash"
+import { ErrorText, LinkButton, Loading } from "@/components/dash"
 import { qs, studentApi } from "@/lib/client"
 import { groupQuestions, parseState, type RawQuestion } from "../../_lib/portal"
 import { useStudentLoad } from "../../_lib/student"
@@ -85,6 +85,11 @@ export default function AttemptPage() {
 
   if (loading) return <Loading />
   if (error || !data)
-    return <ErrorText>{error ?? "Could not load the test"}</ErrorText>
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <ErrorText>{error ?? "Could not load the test"}</ErrorText>
+        <LinkButton href="/learn/tests">Back to my tests</LinkButton>
+      </div>
+    )
   return <AttemptRunner setup={data} />
 }

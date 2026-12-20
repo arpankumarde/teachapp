@@ -9,6 +9,14 @@ function unbrand(text: string) {
     .replace(/\bTestkart(?:'s)?\s+/gi, "")
 }
 
+// The backend also answers some expired sessions with a 500 that says so.
+export function isAuthError(status: number, message: string) {
+  return (
+    status === 401 ||
+    /not authenticated|jwt expired|session expired/i.test(message)
+  )
+}
+
 export function apiErrorMessage(payload: unknown, status: number) {
   if (payload && typeof payload === "object") {
     const p = payload as { error?: unknown; details?: unknown }
@@ -16,9 +24,7 @@ export function apiErrorMessage(payload: unknown, status: number) {
     if (typeof p.error === "string") return unbrand(p.error)
     if (Array.isArray(p.error)) {
       return unbrand(
-        p.error
-          .map((e) => (typeof e === "string" ? e : e?.message))
-          .join(", ")
+        p.error.map((e) => (typeof e === "string" ? e : e?.message)).join(", ")
       )
     }
   }

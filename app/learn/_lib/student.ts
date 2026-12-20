@@ -4,14 +4,10 @@ import { useRouter } from "next/navigation"
 import { useCallback } from "react"
 import { useLoad } from "@/components/dash"
 import { ClientApiError } from "@/lib/client"
+import { isAuthError } from "@/lib/error-text"
 
-// The backend also answers some expired sessions with a 500 that says so.
 export function isSignedOut(e: unknown) {
-  return (
-    e instanceof ClientApiError &&
-    (e.status === 401 ||
-      /not authenticated|jwt expired|session expired/i.test(e.message))
-  )
+  return e instanceof ClientApiError && isAuthError(e.status, e.message)
 }
 
 export function loginHref() {

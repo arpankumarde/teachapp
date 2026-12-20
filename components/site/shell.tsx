@@ -66,10 +66,10 @@ export function SiteHeader({
           {signedIn ? (
             <>
               <Link
-                href="/library"
+                href="/learn"
                 className={buttonVariants({ variant: "ghost", size: "sm" })}
               >
-                My library
+                My dashboard
               </Link>
               <form action={logout}>
                 <Button type="submit" variant="outline" size="sm">
@@ -130,7 +130,7 @@ export function SiteFooter({
   signedIn: boolean
 }) {
   const account: NavItem[] = [
-    { href: "/library", label: "My library" },
+    { href: "/learn", label: "My dashboard" },
     { href: "/learn/orders", label: "Orders and receipts" },
     ...(signedIn ? [] : [{ href: "/login", label: "Sign in" }]),
     { href: "/about", label: "About and contact" },

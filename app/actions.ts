@@ -118,7 +118,7 @@ export async function verifyOtp(
   redirect(
     safeNext(
       form.get("next"),
-      audience === "teacher" ? "/dashboard" : "/library"
+      audience === "teacher" ? "/dashboard" : "/learn"
     )
   )
 }
@@ -199,7 +199,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
         body: { bundleId: item.id },
       })
       if (res.isFree)
-        return { status: "done", message: "Bundle added to your library." }
+        return { status: "done", message: "Bundle added to your dashboard." }
       return { status: "pay", payu: (res.paymentData ?? res) as PayuFields }
     }
 
@@ -210,7 +210,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
         token,
         body: { [key]: item.id },
       })
-      return { status: "done", message: "Added to your library." }
+      return { status: "done", message: "Added to your dashboard." }
     }
 
     // Checkout pays the student's whole Testkart cart, so it must hold only this item.
