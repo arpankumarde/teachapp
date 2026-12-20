@@ -1,12 +1,12 @@
-import { Globe, Mail, MessageCircle, Phone } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
+import { ContactList } from "@/components/site/contact-list"
 import { JsonLd } from "@/components/site/json-ld"
 import { PageHeader } from "@/components/site/page-header"
 import { CONTAINER } from "@/components/site/shell"
 import { Avatar, AvatarImage } from "@/components/ui/avatar"
 import { getStoreProfile, type SocialNetwork } from "@/lib/catalog"
-import { getStorePolicies } from "@/lib/policies"
+import { contactLinks, safeUrl } from "@/lib/contact-links"
 import { cn } from "@/lib/utils"
 
 const NETWORKS: Record<SocialNetwork, string> = {
@@ -23,39 +23,18 @@ function networkName(key: string) {
   )
 }
 
-function safeUrl(raw: string | null | undefined) {
-  if (!raw?.trim()) return null
-  try {
-    const url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
-    return url.protocol === "https:" || url.protocol === "http:" ? url : null
-  } catch {
-    return null
-  }
-}
-
-function digits(raw: string) {
-  return raw.replace(/\D/g, "")
-}
-
-function whatsappUrl(raw: string) {
-  const d = digits(raw)
-  return `https://wa.me/${d.length === 10 ? `91${d}` : d}`
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   const { store, teacher } = await getStoreProfile()
   return {
-    title: "About and contact",
+    title: "About",
     description:
-      teacher.tagline ?? `About ${store.name}, and how to get in touch.`,
+      teacher.tagline ?? `About ${store.name} and its teacher.`,
     alternates: { canonical: "/about" },
   }
 }
 
 export default async function AboutPage() {
   const { store, teacher } = await getStoreProfile()
-  const policies = await getStorePolicies(store.id)
-  const website = safeUrl(store.contact.website ?? teacher.websiteUrl)
   const socials = Object.entries(teacher.socialLinks ?? {})
     .map(([key, value]) => ({
       key,
@@ -64,34 +43,10 @@ export default async function AboutPage() {
     }))
     .filter((s): s is { key: string; label: string; url: URL } => !!s.url)
 
-  const contact = [
-    store.contact.email && {
-      icon: Mail,
-      label: "Email",
-      value: store.contact.email,
-      href: `mailto:${store.contact.email}`,
-    },
-    store.contact.phone && {
-      icon: Phone,
-      label: "Phone",
-      value: store.contact.phone,
-      href: `tel:${digits(store.contact.phone)}`,
-    },
-    store.contact.whatsapp && {
-      icon: MessageCircle,
-      label: "WhatsApp",
-      value: store.contact.whatsapp,
-      href: whatsappUrl(store.contact.whatsapp),
-    },
-    website && {
-      icon: Globe,
-      label: "Website",
-      value: (website.host + website.pathname)
-        .replace(/^www\./, "")
-        .replace(/\/$/, ""),
-      href: website.toString(),
-    },
-  ].filter((c) => !!c)
+  const contact = contactLinks({
+    ...store.contact,
+    website: store.contact.website ?? teacher.websiteUrl ?? null,
+  })
 
   const facts = [
     teacher.yearsOfExperience
@@ -203,52 +158,13 @@ export default async function AboutPage() {
             <h2 id="contact" className="text-2xl font-bold tracking-[-0.01em]">
               Get in touch
             </h2>
-            {contact.length > 0 ? (
-              <ul className="flex flex-col gap-3">
-                {contact.map(({ icon: Icon, label, value, href }) => (
-                  <li key={label}>
-                    <a
-                      href={href}
-                      {...(href.startsWith("http")
-                        ? { target: "_blank", rel: "noopener noreferrer" }
-                        : {})}
-                      className="group flex items-start gap-3 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
-                    >
-                      <Icon
-                        className="mt-1 size-4 shrink-0 text-primary"
-                        aria-hidden
-                      />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="text-[0.9375rem] text-muted-foreground">
-                          {label}
-                        </span>
-                        <span className="font-medium break-words group-hover:underline">
-                          {value}
-                        </span>
-                      </span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-base leading-normal">
-                For questions about a test or course, sign in and open it from
-                your dashboard.
-                {policies.refunds && (
-                  <>
-                    {" "}
-                    For payments and refunds, see the{" "}
-                    <Link
-                      href="/refunds"
-                      className="font-semibold text-primary underline-offset-4 hover:underline"
-                    >
-                      refund policy
-                    </Link>
-                    .
-                  </>
-                )}
-              </p>
-            )}
+            {contact.length > 0 && <ContactList links={contact} />}
+            <Link
+              href="/contact"
+              className="w-fit rounded-sm font-semibold text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+            >
+              Contact page
+            </Link>
             {socials.length > 0 && (
               <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <h3 className="text-base font-semibold">Follow</h3>

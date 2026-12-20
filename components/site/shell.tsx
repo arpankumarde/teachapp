@@ -136,7 +136,8 @@ export function SiteFooter({
     { href: "/learn", label: "My dashboard" },
     { href: "/learn/orders", label: "Orders and receipts" },
     ...(signedIn ? [] : [{ href: "/login", label: "Sign in" }]),
-    { href: "/about", label: "About and contact" },
+    { href: "/about", label: "About" },
+    { href: "/contact", label: "Contact" },
   ]
 
   return (

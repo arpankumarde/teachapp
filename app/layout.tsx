@@ -25,7 +25,7 @@ import {
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { freeShelvesOf, getProfile, shelvesOf } from "@/lib/catalog"
-import { getStorePolicies, POLICIES } from "@/lib/policies"
+import { getStorePages } from "@/lib/policies"
 import { getUser } from "@/lib/session"
 import { getStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -113,11 +113,11 @@ const fontMono = Geist_Mono({
 async function getSite() {
   const store = await getStore()
   if (!store) return null
-  const [profile, policies] = await Promise.all([
+  const [profile, pages] = await Promise.all([
     getProfile(store.teacherSlug).catch(() => null),
-    getStorePolicies(store.id),
+    getStorePages(store.id),
   ])
-  return { store, profile, policies }
+  return { store, profile, pages }
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -169,10 +169,7 @@ export default async function RootLayout({
       ]
     : []
   const policies: NavItem[] = site
-    ? POLICIES.filter((p) => site.policies[p.kind]).map((p) => ({
-        href: p.path,
-        label: p.title,
-      }))
+    ? site.pages.map((p) => ({ href: p.path, label: p.title }))
     : []
 
   return (

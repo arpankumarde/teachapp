@@ -13,6 +13,24 @@ import { cacheDel, cacheGet, cacheSet } from "./redis"
 
 export type Banner = { imageUrl: string; href: string | null; alt: string }
 
+// What the teacher saved on Testkart, under My website. Until they save anything, the
+// public details on their profile. Entries cached by an older release lack the later fields.
+export type Contact = {
+  email: string | null
+  phone: string | null
+  whatsapp: string | null
+  website: string | null
+  hours?: string | null
+  businessName?: string | null
+  address?: string | null
+  grievance?: {
+    name: string
+    role: string | null
+    email: string | null
+    phone: string | null
+  } | null
+}
+
 export type Store = {
   id: number
   handle: string
@@ -22,12 +40,7 @@ export type Store = {
   displayName: string
   avatarUrl: string | null
   tagline: string | null
-  contact: {
-    email: string | null
-    phone: string | null
-    whatsapp: string | null
-    website: string | null
-  }
+  contact: Contact
   // Uploaded by the teacher into stores.branding.banners. Empty until they do.
   banners: Banner[]
 }
@@ -46,7 +59,12 @@ const MEMORY_MS = 10_000
 const STALE_SECONDS = 24 * 60 * 60
 const MEMORY_MAX = 5_000
 
-const memory = new Map<string, Cached>()
+// On globalThis because Next can load this module separately for pages, routes and
+// the proxy, and forgetHandles must clear the copy the pages read.
+const globalForStores = globalThis as unknown as {
+  teachappStores?: Map<string, Cached>
+}
+const memory = (globalForStores.teachappStores ??= new Map())
 
 function handleKey(handle: string) {
   return `store:handle:${handle}`
@@ -87,6 +105,7 @@ type Row = {
   status: string
   via_history: boolean
   branding: unknown
+  settings: unknown
   teacher_id: number
   slug: string | null
   display_name: string
@@ -107,7 +126,7 @@ type Row = {
 // live autopay for up to 30 days, on an Individual or Business plan.
 const lookupSql = (match: string) => `
   with match as (${match})
-  select m.id, m.handle, m.subdomain_enabled, m.status, m.via_history, m.branding,
+  select m.id, m.handle, m.subdomain_enabled, m.status, m.via_history, m.branding, m.settings,
     t.id as teacher_id, t.slug, t.display_name, t.academy_name, t.avatar_url,
     t.tagline, t.public_email, t.public_phone, t.whatsapp_number, t.website_url,
     (t.is_active or (t.suspension_kind is distinct from 'banned'
@@ -172,6 +191,42 @@ function bannersOf(branding: unknown): Banner[] {
   })
 }
 
+// Testkart's helpers/storePages.tsx writes these fields; change both sides together.
+function contactOf(row: Row): Contact {
+  const website = row.website_url || null
+  const saved = (row.settings as { contact?: Record<string, unknown> } | null)
+    ?.contact
+  if (!saved || typeof saved !== "object")
+    return {
+      email: row.public_email || null,
+      phone: row.public_phone || null,
+      whatsapp: row.whatsapp_number || null,
+      website,
+    }
+  const field = (name: string) => {
+    const value = saved[name]
+    return typeof value === "string" && value.trim() ? value.trim() : null
+  }
+  const officer = field("grievanceName")
+  return {
+    email: field("supportEmail"),
+    phone: field("supportPhone"),
+    whatsapp: field("supportWhatsapp"),
+    website,
+    hours: field("supportHours"),
+    businessName: field("businessName"),
+    address: field("address"),
+    grievance: officer
+      ? {
+          name: officer,
+          role: field("grievanceRole"),
+          email: field("grievanceEmail"),
+          phone: field("grievancePhone"),
+        }
+      : null,
+  }
+}
+
 function toDomain(domain: string, permanent: boolean): Resolution {
   return {
     state: "redirect",
@@ -229,12 +284,7 @@ function liveStore(row: Row): Resolution {
       displayName: row.display_name,
       avatarUrl: row.avatar_url,
       tagline: row.tagline,
-      contact: {
-        email: row.public_email || null,
-        phone: row.public_phone || null,
-        whatsapp: row.whatsapp_number || null,
-        website: row.website_url || null,
-      },
+      contact: contactOf(row),
       banners: bannersOf(row.branding),
     },
   }
