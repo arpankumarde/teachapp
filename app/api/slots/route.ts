@@ -1,14 +1,16 @@
 import { api } from "@/lib/api"
-import { getTenantProfile } from "@/lib/catalog"
+import { getStoreProfile } from "@/lib/catalog"
+import { flags } from "@/lib/flags"
 
 // Open 1:1 times for this site's teacher. Public, so visitors can browse before signing in.
 export async function GET(request: Request) {
+  if (!flags.oneOnOne) return Response.json({ error: "Not found" }, { status: 404 })
   const params = new URL(request.url).searchParams
   const minutes = Number(params.get("durationMinutes"))
   if (![25, 30, 50, 60].includes(minutes)) {
     return Response.json({ error: "Unsupported class length" }, { status: 400 })
   }
-  const { teacher } = await getTenantProfile()
+  const { teacher } = await getStoreProfile()
   const sp = new URLSearchParams({
     teacherId: String(teacher.id),
     durationMinutes: String(minutes),

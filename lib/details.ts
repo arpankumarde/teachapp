@@ -1,0 +1,295 @@
+import { api } from "./api"
+import { teacherTag } from "./catalog"
+import type { Kind } from "./product"
+import { getTestReviews, reviewsFrom, type Review } from "./reviews"
+
+export type ContentRow = {
+  title: string
+  meta: string[]
+  free?: boolean
+  kind?: Kind
+  slug?: string
+}
+
+export type Details = {
+  about: string | null
+  learn: string[]
+  requirements: string[]
+  disclaimer: string | null
+  languages: string[]
+  accessMonths: number | null
+  contents: { heading: string; rows: ContentRow[] } | null
+  schedule: { label: string; value: string }[]
+  reviews: Review[]
+}
+
+const EMPTY: Details = {
+  about: null,
+  learn: [],
+  requirements: [],
+  disclaimer: null,
+  languages: [],
+  accessMonths: null,
+  contents: null,
+  schedule: [],
+  reviews: [],
+}
+
+type Raw = Record<string, unknown>
+
+const ENDPOINT: Record<Kind, string> = {
+  test: "tests/details",
+  course: "courses/details",
+  live: "live-tests/details",
+  notes: "shop/details",
+  bundle: "bundles/details",
+}
+
+const str = (v: unknown) =>
+  typeof v === "string" && v.trim() && v.trim() !== "undefined"
+    ? v.trim()
+    : null
+const num = (v: unknown) =>
+  typeof v === "number" && Number.isFinite(v) ? v : null
+const strings = (v: unknown) =>
+  Array.isArray(v) ? v.map(str).filter((s): s is string => !!s) : []
+const rows = (v: unknown) => (Array.isArray(v) ? (v as Raw[]) : [])
+
+function count(n: number, one: string, many = `${one}s`) {
+  return `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`
+}
+
+function minutes(n: number) {
+  if (n < 60) return `${n} min`
+  const h = Math.floor(n / 60)
+  const m = n % 60
+  return m ? `${h} h ${m} min` : `${h} h`
+}
+
+function megabytes(bytes: number) {
+  return `${(bytes / 1_048_576).toFixed(bytes < 10_485_760 ? 1 : 0)} MB`
+}
+
+function when(iso: unknown) {
+  const s = str(iso)
+  if (!s) return null
+  const d = new Date(s)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  })
+}
+
+export const BUNDLE_KIND: Record<string, Kind> = {
+  test: "test",
+  tests: "test",
+  course: "course",
+  courses: "course",
+  live: "live",
+  live_test: "live",
+  product: "notes",
+  products: "notes",
+  note: "notes",
+  notes: "notes",
+}
+
+function shared(root: Raw) {
+  return {
+    about: str(root.longDescription) ?? str(root.description),
+    learn: strings(root.whatYouLearn),
+    requirements: strings(root.requirements),
+    disclaimer: str(root.disclaimer),
+    languages: strings(root.languages),
+    accessMonths: num(root.accessMonths),
+  }
+}
+
+function fromTest(data: Raw): Details {
+  const pkg = (data.package ?? {}) as Raw
+  const tests = rows(data.items)
+  return {
+    ...EMPTY,
+    ...shared(pkg),
+    contents: tests.length
+      ? {
+          heading: `${count(tests.length, "test")} in this series`,
+          rows: tests.map((t) => ({
+            title: str(t.title) ?? "Test",
+            free: t.isFree === true,
+            meta: [
+              num(t.totalQuestions)
+                ? count(num(t.totalQuestions)!, "question")
+                : null,
+              num(t.durationMinutes) ? minutes(num(t.durationMinutes)!) : null,
+              when(t.scheduledDate) ? `Opens ${when(t.scheduledDate)}` : null,
+            ].filter((m): m is string => !!m),
+          })),
+        }
+      : null,
+  }
+}
+
+function fromNotes(data: Raw): Details {
+  const product = (data.product ?? {}) as Raw
+  const files = rows(product.files)
+  const sections = rows(product.sections)
+  const bySection = sections
+    .map((s) => {
+      const inside = files.filter((f) => f.sectionId === s.id)
+      const pages = inside.reduce((n, f) => n + (num(f.pageCount) ?? 0), 0)
+      const bytes = inside.reduce((n, f) => n + (num(f.fileSizeBytes) ?? 0), 0)
+      return {
+        title: str(s.title) ?? "Section",
+        meta: [
+          inside.length > 1 ? count(inside.length, "file") : null,
+          pages ? count(pages, "page") : null,
+          bytes ? megabytes(bytes) : null,
+        ].filter((m): m is string => !!m),
+      }
+    })
+    .filter((s) => s.meta.length)
+  const loose = files
+    .filter((f) => !sections.some((s) => s.id === f.sectionId))
+    .map((f) => ({
+      title: str(f.title) ?? "File",
+      meta: [
+        num(f.pageCount) ? count(num(f.pageCount)!, "page") : null,
+        num(f.fileSizeBytes) ? megabytes(num(f.fileSizeBytes)!) : null,
+      ].filter((m): m is string => !!m),
+    }))
+  const all = [...bySection, ...loose]
+  const preview = num(product.previewPages)
+  return {
+    ...EMPTY,
+    ...shared(product),
+    about: str(product.description) ?? str(product.shortDescription),
+    contents: all.length ? { heading: "What's inside", rows: all } : null,
+    schedule: preview
+      ? [{ label: "Free preview", value: `First ${count(preview, "page")}` }]
+      : [],
+  }
+}
+
+function fromBundle(data: Raw): Details {
+  const items = rows(data.items)
+  return {
+    ...EMPTY,
+    ...shared(data),
+    contents: items.length
+      ? {
+          heading: `${count(items.length, "item")} in this bundle`,
+          rows: items.map((i) => ({
+            title: str(i.title) ?? "Item",
+            kind: BUNDLE_KIND[String(i.type)],
+            slug: str(i.slug) ?? undefined,
+            meta: [
+              num(i.totalQuestions)
+                ? count(num(i.totalQuestions)!, "question")
+                : null,
+              num(i.durationMinutes) ? minutes(num(i.durationMinutes)!) : null,
+              num(i.price)
+                ? `Worth ₹${num(i.price)!.toLocaleString("en-IN")}`
+                : null,
+            ].filter((m): m is string => !!m),
+          })),
+        }
+      : null,
+  }
+}
+
+function fromCourse(data: Raw): Details {
+  const sections = rows(data.sections)
+  return {
+    ...EMPTY,
+    ...shared(data),
+    contents: sections.length
+      ? {
+          heading: `${count(sections.length, "chapter")} in this course`,
+          rows: sections.map((s) => {
+            const lessons = rows(s.lessons).length
+            return {
+              title: str(s.title) ?? "Chapter",
+              meta: lessons ? [count(lessons, "lesson")] : [],
+            }
+          }),
+        }
+      : null,
+  }
+}
+
+function fromLive(data: Raw): Details {
+  const mock = (data.mockTestDetails ?? {}) as Raw
+  const seats = num(data.maxSeats)
+  const pool = num(data.totalPrizePool)
+  const schedule = [
+    { label: "Starts", value: when(data.startTime) },
+    { label: "Ends", value: when(data.endTime) },
+    { label: "Register by", value: when(data.registrationDeadline) },
+    {
+      label: "Paper",
+      value:
+        [
+          num(mock.totalQuestions)
+            ? count(num(mock.totalQuestions)!, "question")
+            : null,
+          num(mock.durationMinutes)
+            ? minutes(num(mock.durationMinutes)!)
+            : null,
+        ]
+          .filter(Boolean)
+          .join(", ") || null,
+    },
+    { label: "Seats", value: seats ? seats.toLocaleString("en-IN") : null },
+    {
+      label: "Prize pool",
+      value: data.hasPrizes && pool ? `₹${pool.toLocaleString("en-IN")}` : null,
+    },
+  ].filter((r): r is { label: string; value: string } => !!r.value)
+  return {
+    ...EMPTY,
+    ...shared(data),
+    about: str(data.description) ?? str(mock.description),
+    schedule,
+  }
+}
+
+const PARSE: Record<Kind, (data: Raw) => Details> = {
+  test: fromTest,
+  notes: fromNotes,
+  bundle: fromBundle,
+  course: fromCourse,
+  live: fromLive,
+}
+
+// Fuller details than the catalogue carries. A failure leaves the page on catalogue data.
+export async function getItemDetails(
+  kind: Kind,
+  item: { id: number; slug: string },
+  teacherSlug: string
+): Promise<Details> {
+  const [details, testReviews] = await Promise.all([
+    api<Raw>(`${ENDPOINT[kind]}?slug=${encodeURIComponent(item.slug)}`, {
+      revalidate: 300,
+      tags: [teacherTag(teacherSlug)],
+    })
+      .then((data) => ({
+        ...PARSE[kind](data),
+        reviews: reviewsFrom(data.reviews),
+      }))
+      .catch((e) => {
+        console.error(
+          "[details]",
+          kind,
+          item.slug,
+          e instanceof Error ? e.message : e
+        )
+        return EMPTY
+      }),
+    kind === "test"
+      ? getTestReviews(item.id, teacherSlug)
+      : Promise.resolve([]),
+  ])
+  return testReviews.length ? { ...details, reviews: testReviews } : details
+}

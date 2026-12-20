@@ -1,7 +1,7 @@
 "use client"
 
 import { useParams } from "next/navigation"
-import { BASE_URL } from "@/lib/api"
+import { TESTKART_WEB_URL } from "@/lib/hosts"
 import { qs, teacherApi } from "@/lib/client"
 import {
   Button,
@@ -111,7 +111,7 @@ export default function LiveCoursePage() {
               )}
               {course.status === "published" && (
                 <a
-                  href={`${BASE_URL}/live-courses/${course.slug}`}
+                  href={`${TESTKART_WEB_URL}/live-courses/${course.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={buttonVariants({ variant: "outline", size: "sm" })}

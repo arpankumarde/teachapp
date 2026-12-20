@@ -27,6 +27,10 @@ export type Item = {
   pageCount?: number | null
   fileCount?: number | null
   category?: string | null
+  subject?: string | null
+  freeTestsCount?: number | null
+  studentsEnrolled?: number | null
+  totalPurchases?: number | null
 }
 
 export function effectivePrice(item: Item) {
@@ -87,6 +91,31 @@ export function factsOf(item: Item): Fact[] {
     facts.push({ label: "Included", value: plural(item.itemCount, "item") })
   if (item.language) facts.push({ label: "Language", value: item.language })
   return facts
+}
+
+// Learners who enrolled in a test series or bought a product.
+export function learnersOf(item: Item) {
+  return item.studentsEnrolled ?? item.totalPurchases ?? 0
+}
+
+// Tests a student can open before paying. Free items are wholly free already.
+export function freeSampleOf(item: Item) {
+  if (effectivePrice(item) === 0) return 0
+  return item.freeTestsCount ?? 0
+}
+
+// Subjects arrive as a JSON array in a string, or occasionally as plain text.
+export function subjectsOf(item: Item): string[] {
+  const raw = item.subject?.trim()
+  if (!raw) return []
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    if (Array.isArray(parsed))
+      return parsed.filter(
+        (s): s is string => typeof s === "string" && !!s.trim()
+      )
+  } catch {}
+  return [raw]
 }
 
 export function ratingOf(item: Item) {

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation"
 import { LoginForm } from "@/components/login-form"
+import { canSign } from "@/lib/sign"
 import {
   Card,
   CardContent,
@@ -23,7 +24,7 @@ export default async function TeacherLoginPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <LoginForm next="/dashboard" audience="teacher" />
+        <LoginForm next="/dashboard" audience="teacher" captcha={!canSign()} />
       </CardContent>
     </Card>
   )

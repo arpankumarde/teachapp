@@ -6,16 +6,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { getTenantProfile, rupees } from "@/lib/catalog"
+import { getStoreProfile, rupees } from "@/lib/catalog"
 import { FREE_CHANGE_HOURS } from "@/lib/live"
 import { getOfferings } from "@/lib/live-server"
 import { getUser } from "@/lib/session"
 import { Booking } from "./booking"
 
-export const metadata = { title: "1:1 classes" }
+export const metadata = {
+  title: "1:1 classes",
+  alternates: { canonical: "/one-on-one" },
+}
 
 export default async function OneOnOnePage() {
-  const { teacher } = await getTenantProfile()
+  const { teacher } = await getStoreProfile()
   const [offerings, user] = await Promise.all([
     getOfferings(teacher.slug, true),
     getUser(),

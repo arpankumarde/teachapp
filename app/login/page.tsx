@@ -1,5 +1,7 @@
+import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { LoginForm } from "@/components/login-form"
+import { canSign } from "@/lib/sign"
 import {
   Card,
   CardContent,
@@ -8,6 +10,11 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { getToken } from "@/lib/session"
+
+export const metadata: Metadata = {
+  title: "Sign in",
+  robots: { index: false, follow: false },
+}
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const raw = (await searchParams).next
@@ -21,7 +28,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <div className="mx-auto w-full max-w-md px-4 pt-12 sm:pt-20">
       <Card className="gap-6 rounded-3xl py-8 [--card-spacing:--spacing(8)] max-sm:[--card-spacing:--spacing(5)]">
         <CardHeader>
-          <CardTitle className="font-display text-3xl font-semibold">
+          <CardTitle className="text-2xl font-bold">
             Sign in
           </CardTitle>
           <CardDescription className="text-base">
@@ -30,7 +37,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <LoginForm next={next} />
+          <LoginForm next={next} captcha={!canSign()} />
         </CardContent>
       </Card>
     </div>

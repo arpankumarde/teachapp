@@ -1,0 +1,274 @@
+import { api } from "./api"
+import { db, hasDatabase } from "./db"
+import {
+  classifyHost,
+  normaliseHost,
+  storeHost,
+  TESTKART_WEB_URL,
+} from "./hosts"
+import { cacheDel, cacheGet, cacheSet } from "./redis"
+
+// Which store a host belongs to, and what a visitor gets there (PLAN.md section 4).
+// Imported by proxy.ts, so nothing here may read request-scoped APIs.
+
+export type Banner = { imageUrl: string; href: string | null; alt: string }
+
+export type Store = {
+  id: number
+  handle: string
+  teacherId: number
+  teacherSlug: string
+  name: string
+  displayName: string
+  avatarUrl: string | null
+  tagline: string | null
+  contact: {
+    email: string | null
+    phone: string | null
+    whatsapp: string | null
+    website: string | null
+  }
+  // Uploaded by the teacher into stores.branding.banners. Empty until they do.
+  banners: Banner[]
+}
+
+export type Resolution =
+  | { state: "live"; store: Store }
+  | { state: "redirect"; to: string; permanent: boolean; keepPath: boolean }
+  | { state: "missing" }
+  | { state: "unavailable" }
+  | { state: "down" }
+
+type Cached = { at: number; value: Resolution }
+
+const FRESH_MS = { hit: 60_000, miss: 30_000 }
+const MEMORY_MS = 10_000
+const STALE_SECONDS = 24 * 60 * 60
+
+const memory = new Map<string, Cached>()
+
+function cacheKey(handle: string) {
+  return `store:handle:${handle}`
+}
+
+function freshFor(value: Resolution) {
+  return value.state === "missing" ? FRESH_MS.miss : FRESH_MS.hit
+}
+
+function resolverMode() {
+  const mode = process.env.STORE_RESOLVER
+  if (mode === "stub" || mode === "db") return mode
+  return hasDatabase() ? "db" : "stub"
+}
+
+function profileRedirect(slug: string | null, fromHost: string): Resolution {
+  const url = new URL(slug ? `/expert/${slug}` : "/", TESTKART_WEB_URL)
+  url.searchParams.set("utm_source", fromHost)
+  url.searchParams.set("utm_medium", "store_redirect")
+  url.searchParams.set("utm_campaign", "teachapp_store")
+  return { state: "redirect", to: url.toString(), permanent: false, keepPath: false }
+}
+
+type Row = {
+  id: number
+  handle: string
+  subdomain_enabled: boolean
+  status: string
+  via_history: boolean
+  branding: unknown
+  teacher_id: number
+  slug: string | null
+  display_name: string
+  academy_name: string | null
+  avatar_url: string | null
+  tagline: string | null
+  public_email: string | null
+  public_phone: string | null
+  whatsapp_number: string | null
+  website_url: string | null
+  teacher_active: boolean
+  eligible: boolean
+}
+
+// Eligibility mirrors Testkart's billing rule (helpers/subscriptionBillingStage.tsx
+// isCurrent): the latest active subscription, inside its period or past it with
+// live autopay for up to 30 days, on an Individual or Business plan.
+const LOOKUP = `
+  with match as (
+    select s.*, false as via_history from stores s where s.handle = $1
+    union all
+    select s.*, true from store_handle_history h
+      join stores s on s.id = h.store_id
+      where h.handle = $1 and h.held_until > now()
+  )
+  select m.id, m.handle, m.subdomain_enabled, m.status, m.via_history, m.branding,
+    t.id as teacher_id, t.slug, t.display_name, t.academy_name, t.avatar_url,
+    t.tagline, t.public_email, t.public_phone, t.whatsapp_number, t.website_url,
+    (t.is_active or (t.suspension_kind is distinct from 'banned'
+      and t.suspended_until is not null and t.suspended_until <= now())) as teacher_active,
+    coalesce((
+      select p.name ilike '%individual%' or p.name ilike '%business%'
+      from teacher_subscriptions ts
+      join subscription_plans p on p.id = ts.plan_id
+      where ts.teacher_id = t.id and ts.status = 'active'
+        and (ts.end_date is null or ts.end_date >= now()
+          or (ts.mandate_id is not null and ts.mandate_status = 'active'
+            and coalesce(ts.auto_renew, false)
+            and coalesce(ts.payment_method, '') <> 'admin_trial'
+            and ts.end_date > now() - interval '30 days'))
+      order by ts.created_at desc
+      limit 1
+    ), false) as eligible
+  from match m
+  join teachers t on t.id = m.teacher_id
+  order by m.via_history
+  limit 1`
+
+function httpsUrl(raw: unknown) {
+  if (typeof raw !== "string") return null
+  try {
+    const url = new URL(raw)
+    return url.protocol === "https:" ? url.toString() : null
+  } catch {
+    return null
+  }
+}
+
+// Only https images, and links that stay on the store (a path) or are https.
+function bannersOf(branding: unknown): Banner[] {
+  const list = (branding as { banners?: unknown } | null)?.banners
+  if (!Array.isArray(list)) return []
+  return list.slice(0, 8).flatMap((b) => {
+    const imageUrl = httpsUrl(b?.imageUrl)
+    if (!imageUrl) return []
+    const href =
+      typeof b?.href === "string" && /^\/(?!\/)/.test(b.href)
+        ? b.href
+        : httpsUrl(b?.href)
+    const alt = typeof b?.alt === "string" ? b.alt.slice(0, 200) : ""
+    return [{ imageUrl, href, alt }]
+  })
+}
+
+async function lookupDb(handle: string, host: string): Promise<Resolution> {
+  const { rows } = await db().query<Row>(LOOKUP, [handle])
+  const row = rows[0]
+  if (!row) return { state: "missing" }
+  if (!row.teacher_active) return { state: "unavailable" }
+  if (row.via_history) {
+    return {
+      state: "redirect",
+      to: `https://${storeHost(row.handle)}`,
+      permanent: true,
+      keepPath: true,
+    }
+  }
+  if (row.status !== "active" || !row.subdomain_enabled || !row.eligible) {
+    return profileRedirect(row.slug, host)
+  }
+  if (!row.slug) return { state: "unavailable" }
+  return {
+    state: "live",
+    store: {
+      id: row.id,
+      handle: row.handle,
+      teacherId: row.teacher_id,
+      teacherSlug: row.slug,
+      name: row.academy_name || row.display_name,
+      displayName: row.display_name,
+      avatarUrl: row.avatar_url,
+      tagline: row.tagline,
+      contact: {
+        email: row.public_email || null,
+        phone: row.public_phone || null,
+        whatsapp: row.whatsapp_number || null,
+        website: row.website_url || null,
+      },
+      banners: bannersOf(row.branding),
+    },
+  }
+}
+
+// Development stand-in until the stores table exists: the store name is the teacher's slug.
+async function lookupStub(handle: string): Promise<Resolution> {
+  try {
+    const { teacher } = await api<{
+      teacher: {
+        id: number
+        slug: string
+        displayName: string
+        academyName: string | null
+        avatarUrl: string | null
+        tagline: string | null
+        websiteUrl?: string | null
+      }
+    }>(`teachers/profile?teacherSlug=${encodeURIComponent(handle)}`)
+    return {
+      state: "live",
+      store: {
+        id: 0,
+        handle,
+        teacherId: teacher.id,
+        teacherSlug: teacher.slug,
+        name: teacher.academyName || teacher.displayName,
+        displayName: teacher.displayName,
+        avatarUrl: teacher.avatarUrl,
+        tagline: teacher.tagline,
+        contact: {
+          email: null,
+          phone: null,
+          whatsapp: null,
+          website: teacher.websiteUrl || null,
+        },
+        banners: [],
+      },
+    }
+  } catch (e) {
+    if (e instanceof Error && "status" in e && e.status === 404)
+      return { state: "missing" }
+    throw e
+  }
+}
+
+export async function resolveHandle(handle: string, host: string): Promise<Resolution> {
+  const key = cacheKey(handle)
+  const now = Date.now()
+
+  const mem = memory.get(key)
+  if (mem && now - mem.at < MEMORY_MS) return mem.value
+
+  const shared = await cacheGet<Cached>(key)
+  if (shared && now - shared.at < freshFor(shared.value)) {
+    memory.set(key, { at: now, value: shared.value })
+    return shared.value
+  }
+
+  try {
+    const value =
+      resolverMode() === "db"
+        ? await lookupDb(handle, host)
+        : await lookupStub(handle)
+    memory.set(key, { at: now, value })
+    await cacheSet(key, { at: now, value }, STALE_SECONDS)
+    return value
+  } catch (e) {
+    console.error("[store] lookup failed", handle, e instanceof Error ? e.message : e)
+    const stale = [mem, shared].find(
+      (c): c is Cached => !!c && now - c.at < STALE_SECONDS * 1000
+    )
+    return stale?.value ?? { state: "down" }
+  }
+}
+
+export async function resolveHost(rawHost: string): Promise<Resolution> {
+  const host = normaliseHost(rawHost)
+  const kind = classifyHost(host)
+  if (kind.kind !== "store") return { state: "missing" }
+  return resolveHandle(kind.handle, host)
+}
+
+export async function forgetHandles(handles: string[]) {
+  const keys = handles.map(cacheKey)
+  for (const k of keys) memory.delete(k)
+  await cacheDel(...keys)
+}

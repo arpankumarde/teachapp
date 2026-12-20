@@ -1,5 +1,7 @@
 "use client"
 
+import { apiErrorMessage } from "./error-text"
+
 // Browser-side calls to Testkart's API through this app's /api/<audience>/* proxy,
 // which adds the signed-in teacher's or student's bearer token.
 
@@ -14,19 +16,6 @@ export class ClientApiError extends Error {
   }
 }
 
-function errorMessage(payload: unknown, status: number) {
-  if (payload && typeof payload === "object") {
-    const p = payload as { error?: unknown; details?: unknown }
-    if (typeof p.details === "string") return p.details
-    if (typeof p.error === "string") return p.error
-    if (Array.isArray(p.error)) {
-      return p.error
-        .map((e) => (typeof e === "string" ? e : e?.message))
-        .join(", ")
-    }
-  }
-  return `Request failed (${status})`
-}
 
 export async function call<T = unknown>(
   audience: Audience,
@@ -47,7 +36,7 @@ export async function call<T = unknown>(
   }
   const payload = (data as { json?: unknown } | null)?.json ?? data
   if (!res.ok || (payload as { error?: unknown } | null)?.error) {
-    throw new ClientApiError(errorMessage(payload, res.status), res.status)
+    throw new ClientApiError(apiErrorMessage(payload, res.status), res.status)
   }
   return payload as T
 }

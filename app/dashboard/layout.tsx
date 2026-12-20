@@ -1,8 +1,13 @@
+import { notFound } from "next/navigation"
+import { flags } from "@/lib/flags"
+
 export default function DashboardShell({
   children,
 }: {
   children: React.ReactNode
 }) {
+  // Off at launch: teachers manage everything in the Testkart console (PLAN.md decision 13).
+  if (!flags.teacherDashboard) notFound()
   return (
     <div className="flex min-h-dvh flex-col bg-sidebar">
       <header className="border-b bg-background">

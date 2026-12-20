@@ -1,26 +1,27 @@
 import type { Metadata, Viewport } from "next"
-import { Eczar, Geist_Mono, Mukta } from "next/font/google"
+import { Geist_Mono, Noto_Sans } from "next/font/google"
 
 import "./globals.css"
 import { SiteChrome } from "@/components/site/chrome"
-import { SiteFooter, SiteHeader, type Brand } from "@/components/site/shell"
+import {
+  SiteFooter,
+  SiteHeader,
+  type Brand,
+  type NavItem,
+} from "@/components/site/shell"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { getProfile } from "@/lib/catalog"
+import { freeShelvesOf, getProfile, shelvesOf } from "@/lib/catalog"
+import { getStorePolicies, POLICIES } from "@/lib/policies"
 import { getUser } from "@/lib/session"
-import { getTenantSlug } from "@/lib/tenant"
+import { getStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
-// Eczar and Mukta both ship Devanagari, so Hindi titles render in the same face.
-const fontSans = Mukta({
+// One plain face for everything. Noto Sans ships Devanagari, so Hindi titles match.
+const fontSans = Noto_Sans({
   subsets: ["latin", "devanagari"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
-})
-
-const fontDisplay = Eczar({
-  subsets: ["latin", "devanagari"],
-  variable: "--font-display",
 })
 
 const fontMono = Geist_Mono({
@@ -29,23 +30,32 @@ const fontMono = Geist_Mono({
 })
 
 async function getSite() {
-  const slug = await getTenantSlug()
-  if (!slug) return null
-  try {
-    const { teacher } = await getProfile(slug)
-    return teacher
-  } catch {
-    return null
-  }
+  const store = await getStore()
+  if (!store) return null
+  const [profile, policies] = await Promise.all([
+    getProfile(store.teacherSlug).catch(() => null),
+    getStorePolicies(store.id),
+  ])
+  return { store, profile, policies }
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const teacher = await getSite()
-  if (!teacher) return { title: "TeachApp" }
-  const name = teacher.academyName || teacher.displayName
+  const site = await getSite()
+  if (!site) return { title: "TeachApp", robots: { index: false } }
+  const { store } = site
   return {
-    title: { default: name, template: `%s | ${name}` },
-    description: teacher.tagline ?? undefined,
+    metadataBase: new URL(store.origin),
+    title: { default: store.name, template: `%s | ${store.name}` },
+    description: store.tagline ?? undefined,
+    applicationName: store.name,
+    openGraph: {
+      siteName: store.name,
+      type: "website",
+      locale: "en_IN",
+      images: store.avatarUrl ? [{ url: store.avatarUrl }] : undefined,
+    },
+    twitter: { card: "summary" },
+    ...(store.avatarUrl ? { icons: { icon: store.avatarUrl } } : {}),
   }
 }
 
@@ -59,12 +69,30 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const [teacher, user] = await Promise.all([getSite(), getUser()])
+  const [site, user] = await Promise.all([getSite(), getUser()])
   const brand: Brand = {
-    name: teacher ? teacher.academyName || teacher.displayName : "TeachApp",
-    avatarUrl: teacher?.avatarUrl ?? null,
-    tagline: teacher?.tagline ?? null,
+    name: site?.store.name ?? "TeachApp",
+    avatarUrl: site?.store.avatarUrl ?? null,
+    tagline: site?.store.tagline ?? null,
   }
+
+  const browse: NavItem[] = site?.profile
+    ? [
+        ...shelvesOf(site.profile).map((s) => ({
+          href: `/${s.path}`,
+          label: s.label,
+        })),
+        ...(freeShelvesOf(site.profile).length
+          ? [{ href: "/free", label: "Free" }]
+          : []),
+      ]
+    : []
+  const policies: NavItem[] = site
+    ? POLICIES.filter((p) => site.policies[p.kind]).map((p) => ({
+        href: p.path,
+        label: p.title,
+      }))
+    : []
 
   return (
     <html
@@ -72,7 +100,6 @@ export default async function RootLayout({
       className={cn(
         "antialiased",
         fontSans.variable,
-        fontDisplay.variable,
         fontMono.variable,
         "font-sans"
       )}
@@ -81,8 +108,15 @@ export default async function RootLayout({
         <TooltipProvider>
           <Toaster>
             <SiteChrome
-              header={<SiteHeader brand={brand} signedIn={!!user} />}
-              footer={<SiteFooter brand={brand} signedIn={!!user} />}
+              header={<SiteHeader brand={brand} nav={browse} signedIn={!!user} />}
+              footer={
+                <SiteFooter
+                  brand={brand}
+                  browse={browse}
+                  policies={policies}
+                  signedIn={!!user}
+                />
+              }
             >
               {children}
             </SiteChrome>

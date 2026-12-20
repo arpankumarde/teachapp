@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { BASE_URL } from "@/lib/api"
+import { TESTKART_WEB_URL } from "@/lib/hosts"
 import { qs, teacherApi } from "@/lib/client"
 import {
   Button,
@@ -82,7 +82,7 @@ export function isoToIstLocal(at: string) {
 }
 
 export function classroomUrl(kind: "booking" | "group", id: string) {
-  return `${BASE_URL}/mentorship/classroom/${kind}/${id}`
+  return `${TESTKART_WEB_URL}/mentorship/classroom/${kind}/${id}`
 }
 
 export function ClassroomLink({

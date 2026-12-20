@@ -41,7 +41,13 @@ declare global {
   }
 }
 
-type Props = { next: string; audience?: "student" | "teacher" }
+type Props = {
+  next: string
+  audience?: "student" | "teacher"
+  // Off when the server signs sign-in calls (lib/sign.ts): Testkart then skips
+  // Turnstile, whose widget does not accept store hosts anyway.
+  captcha?: boolean
+}
 
 function FormError({ message }: { message?: string }) {
   if (!message) return null
@@ -57,7 +63,7 @@ export function LoginForm(props: Props) {
   const [attempt, setAttempt] = useState(0)
   return (
     <>
-      <Script src={TURNSTILE_SRC} />
+      {props.captcha !== false && <Script src={TURNSTILE_SRC} />}
       <SignInSteps
         key={attempt}
         {...props}
@@ -70,6 +76,7 @@ export function LoginForm(props: Props) {
 function SignInSteps({
   next,
   audience = "student",
+  captcha = true,
   onRestart,
 }: Props & { onRestart: () => void }) {
   const [method, setMethod] = useState<OtpMethod>("mobile")
@@ -87,7 +94,7 @@ function SignInSteps({
 
   // The Turnstile script may load after this mounts, so poll briefly for it.
   useEffect(() => {
-    if (sent.step !== "start") return
+    if (!captcha || sent.step !== "start") return
     const timer = window.setInterval(() => {
       if (!widget.current || !window.turnstile) return
       if (!widgetId.current) {
@@ -98,7 +105,7 @@ function SignInSteps({
       window.clearInterval(timer)
     }, 200)
     return () => window.clearInterval(timer)
-  }, [sent.step])
+  }, [captcha, sent.step])
 
   // Turnstile tokens are single-use: get a fresh one after every send attempt.
   useEffect(() => {
@@ -177,7 +184,7 @@ function SignInSteps({
             defaultValue={sent.method === method ? sent.identifier : ""}
           />
         </Field>
-        <div ref={widget} />
+        {captcha && <div ref={widget} />}
         <FormError message={sent.error} />
         <Button type="submit" disabled={sending}>
           {sending ? "Sending..." : "Send code"}

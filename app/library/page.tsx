@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import {
@@ -7,7 +8,7 @@ import {
 import { CONTAINER } from "@/components/site/shell"
 import { buttonVariants } from "@/components/ui/button"
 import { api } from "@/lib/api"
-import { getTenantProfile } from "@/lib/catalog"
+import { getStoreProfile } from "@/lib/catalog"
 import { getToken } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
@@ -17,11 +18,16 @@ const MORE = [
   { href: "/learn/orders", label: "Orders" },
 ]
 
+export const metadata: Metadata = {
+  title: "My library",
+  robots: { index: false, follow: false },
+}
+
 export default async function LibraryPage() {
   const token = await getToken()
   if (!token) redirect("/login?next=/library")
 
-  const profile = await getTenantProfile()
+  const profile = await getStoreProfile()
   const courseIds = new Set(profile.courses.map((c) => c.id))
   const productIds = new Set(profile.products.map((p) => p.id))
 
@@ -108,7 +114,7 @@ export default async function LibraryPage() {
   return (
     <div className={cn(CONTAINER, "flex flex-col gap-6 pt-10")}>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="me-auto font-display text-3xl font-semibold sm:text-4xl">
+        <h1 className="me-auto text-3xl font-bold tracking-tight">
           My library
         </h1>
         {MORE.map((l) => (

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { api, ApiError } from "./api"
-import { getTenantSlug } from "./tenant"
-import type { Item, Kind } from "./product"
+import { requireStore, type StoreContext } from "./store"
+import { effectivePrice, type Item, type Kind } from "./product"
 
 export * from "./product"
 
@@ -18,7 +18,12 @@ export type Profile = {
     location?: string | null
     expertiseAreas?: string[]
     yearsOfExperience?: number | null
+    websiteUrl?: string | null
+    socialLinks?: Partial<Record<SocialNetwork, string>> | null
+    isVerified?: boolean
+    joinedAt?: string | null
   }
+  followerCount?: number
   courses: Item[]
   tests: Item[]
   liveTests: Item[]
@@ -26,25 +31,81 @@ export type Profile = {
   bundles?: Item[]
 }
 
-export const SECTIONS: { kind: Kind; key: keyof Profile; label: string }[] = [
-  { kind: "course", key: "courses", label: "Courses" },
-  { kind: "test", key: "tests", label: "Test series" },
-  { kind: "live", key: "liveTests", label: "Live tests" },
-  { kind: "notes", key: "products", label: "Study notes" },
-  { kind: "bundle", key: "bundles", label: "Bundles" },
+export type SocialNetwork =
+  | "youtube"
+  | "instagram"
+  | "facebook"
+  | "twitter"
+  | "linkedin"
+
+export type Section = {
+  kind: Kind
+  key: keyof Profile
+  label: string
+  path: string
+  blurb: string
+}
+
+// `path` is the listing page; item pages live at /<kind>/<slug>.
+export const SECTIONS: Section[] = [
+  {
+    kind: "course",
+    key: "courses",
+    label: "Courses",
+    path: "courses",
+    blurb: "Recorded lessons you can watch at your own pace.",
+  },
+  {
+    kind: "test",
+    key: "tests",
+    label: "Test series",
+    path: "test-series",
+    blurb: "Full mock tests on the latest exam pattern, with solutions.",
+  },
+  {
+    kind: "live",
+    key: "liveTests",
+    label: "Live tests",
+    path: "live-tests",
+    blurb: "Scheduled tests everyone takes at the same time, with a rank.",
+  },
+  {
+    kind: "notes",
+    key: "products",
+    label: "Study notes",
+    path: "study-notes",
+    blurb: "PDF notes and question banks to read and revise from.",
+  },
+  {
+    kind: "bundle",
+    key: "bundles",
+    label: "Bundles",
+    path: "bundles",
+    blurb: "Several products together at one price.",
+  },
 ]
+
+export function sectionByPath(path: string) {
+  return SECTIONS.find((s) => s.path === path) ?? null
+}
+
+export function teacherTag(slug: string) {
+  return `teacher:${slug}`
+}
 
 export async function getProfile(slug: string) {
   return api<Profile>(
-    `teachers/profile?teacherSlug=${encodeURIComponent(slug)}`
+    `teachers/profile?teacherSlug=${encodeURIComponent(slug)}`,
+    { tags: [teacherTag(slug)] }
   )
 }
 
-export async function getTenantProfile(): Promise<Profile> {
-  const slug = await getTenantSlug()
-  if (!slug) notFound()
+export async function getStoreProfile(): Promise<
+  Profile & { store: StoreContext }
+> {
+  const store = await requireStore()
   try {
-    return await getProfile(slug)
+    return { ...(await getProfile(store.teacherSlug)), store }
   } catch (e) {
     if (e instanceof ApiError && e.status === 404) notFound()
     throw e
@@ -56,10 +117,27 @@ export function itemsOf(profile: Profile, kind: Kind): Item[] {
   return section ? ((profile[section.key] as Item[] | undefined) ?? []) : []
 }
 
+export type Shelf = { kind: Kind; label: string; path: string; items: Item[] }
+
+export function shelvesOf(profile: Profile): Shelf[] {
+  return SECTIONS.map(({ kind, label, path }) => ({
+    kind,
+    label,
+    path,
+    items: itemsOf(profile, kind),
+  })).filter((s) => s.items.length > 0)
+}
+
+export function freeShelvesOf(profile: Profile): Shelf[] {
+  return shelvesOf(profile)
+    .map((s) => ({ ...s, items: s.items.filter((i) => effectivePrice(i) === 0) }))
+    .filter((s) => s.items.length > 0)
+}
+
 // The profile only lists this teacher's public items, so a miss means the
 // item belongs to someone else (or is not public) and must not be sold here.
-export async function getTenantItem(kind: Kind, slug: string) {
-  const profile = await getTenantProfile()
+export async function getStoreItem(kind: Kind, slug: string) {
+  const profile = await getStoreProfile()
   const item = itemsOf(profile, kind).find((i) => i.slug === slug)
   if (!item) notFound()
   return { profile, item }

@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation"
 import { api, ApiError } from "@/lib/api"
-import { effectivePrice, getTenantItem, KINDS, type Kind } from "@/lib/catalog"
+import { getCaller } from "@/lib/caller"
+import { effectivePrice, getStoreItem, KINDS, type Kind } from "@/lib/catalog"
+import { flags } from "@/lib/flags"
 import { clearToken, getToken, safeNext, setToken } from "@/lib/session"
 
 export type PayuFields = Record<string, string> & { payuUrl: string }
@@ -70,6 +72,7 @@ export async function sendOtp(_: OtpState, form: FormData): Promise<OtpState> {
     await api(OTP[method].send, {
       method: "POST",
       body: { [OTP[method].field]: identifier, turnstileToken },
+      caller: await getCaller(),
     })
     return { step: "otp", method, identifier }
   } catch (e) {
@@ -84,7 +87,10 @@ export async function verifyOtp(
   const method = readMethod(form)
   const identifier = String(form.get("identifier") ?? "").trim()
   const otp = String(form.get("otp") ?? "").trim()
-  const audience = form.get("audience") === "teacher" ? "teacher" : "student"
+  const audience =
+    form.get("audience") === "teacher" && flags.teacherDashboard
+      ? "teacher"
+      : "student"
   let token: string | undefined
   try {
     const res = await api<{ token?: string }>(OTP[method].verify, {
@@ -94,6 +100,7 @@ export async function verifyOtp(
         otpCode: otp,
         role: audience === "teacher" ? "teacher" : "user",
       },
+      caller: await getCaller(),
     })
     token = res.token
   } catch (e) {
@@ -159,7 +166,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
   const token = await getToken()
   if (!token) redirect(`/login?next=/${kind}/${encodeURIComponent(slug)}`)
 
-  const { item } = await getTenantItem(kind, slug)
+  const { item } = await getStoreItem(kind, slug)
   const free = effectivePrice(item) === 0
 
   try {
