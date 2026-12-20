@@ -1,16 +1,24 @@
 import "server-only"
 import { isIP } from "node:net"
-import { headers } from "next/headers"
+import { cookies, headers } from "next/headers"
+import { CLIENT_CONTEXT_COOKIE } from "./client-context"
 import { canSign, type Caller } from "./sign"
 import { getStore } from "./store"
 
 // Caddy sets X-Real-IP to the visitor's address (from CF-Connecting-IP for
 // Cloudflare's ranges) and overwrites any value the browser sent. Without it,
-// as in local dev, calls go unsigned and sign-in falls back to Turnstile.
+// as in local dev, calls go unsigned: sign-in falls back to Turnstile, and orders
+// record this server's address and device instead of the student's.
 export async function getCaller(): Promise<Caller | null> {
   if (!canSign()) return null
-  const ip = (await headers()).get("x-real-ip")?.trim() ?? ""
+  const requestHeaders = await headers()
+  const ip = requestHeaders.get("x-real-ip")?.trim() ?? ""
   if (!isIP(ip)) return null
   const store = await getStore()
-  return { clientIp: ip, storeId: store?.id ?? null }
+  return {
+    clientIp: ip,
+    storeId: store?.id ?? null,
+    userAgent: requestHeaders.get("user-agent"),
+    context: (await cookies()).get(CLIENT_CONTEXT_COOKIE)?.value ?? null,
+  }
 }

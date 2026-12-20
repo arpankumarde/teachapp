@@ -1,50 +1,124 @@
 "use client"
 
-import { useActionState, useEffect, useRef } from "react"
+import { useRouter } from "next/navigation"
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 import { buy, type BuyState } from "@/app/actions"
+import { useBuyerDetails } from "@/components/buyer-details"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { payInPopup } from "@/lib/cashfree"
 
 export function BuyButton({
   kind,
   slug,
   label,
+  paid,
 }: {
   kind: string
   slug: string
   label: string
+  paid: boolean
 }) {
   const [state, action, pending] = useActionState<BuyState, FormData>(buy, {
     status: "idle",
   })
+  const router = useRouter()
+  const details = useBuyerDetails()
   const payForm = useRef<HTMLFormElement>(null)
+  const opened = useRef<BuyState | null>(null)
+  const [checking, setChecking] = useState(false)
+  // The purchase whose payment page the student came back from, and why it stopped.
+  const [left, setLeft] = useState<{ from: BuyState; error?: string } | null>(
+    null
+  )
 
   useEffect(() => {
-    if (state.status === "pay") payForm.current?.submit()
+    if (opened.current === state) return
+    if (state.status === "pay") {
+      opened.current = state
+      payForm.current?.submit()
+    }
+    if (state.status === "cashfree") {
+      opened.current = state
+      payInPopup(state.session).then(
+        () =>
+          router.push(
+            `/checkout/return?${new URLSearchParams({
+              kind,
+              slug,
+              order: String(state.session.orderId),
+            })}`
+          ),
+        (e) =>
+          setLeft({
+            from: state,
+            error:
+              e instanceof Error ? e.message : "The payment was not completed.",
+          })
+      )
+    }
+  }, [state, kind, slug, router])
+
+  // Back from the payment page can restore this page as it was, with the button disabled.
+  useEffect(() => {
+    const restored = (e: PageTransitionEvent) => {
+      if (e.persisted) setLeft({ from: state })
+    }
+    window.addEventListener("pageshow", restored)
+    return () => window.removeEventListener("pageshow", restored)
   }, [state])
+
+  const opening =
+    (state.status === "pay" || state.status === "cashfree") &&
+    left?.from !== state
+  const popupError = left?.from === state ? left.error : undefined
+  const busy = pending || checking || opening
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    if (!paid) return
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    setChecking(true)
+    const ready = await details.ensure()
+    setChecking(false)
+    if (ready) startTransition(() => action(form))
+  }
 
   return (
     <div className="flex flex-col gap-3">
-      <form action={action}>
+      <form action={action} onSubmit={submit}>
         <input type="hidden" name="kind" value={kind} />
         <input type="hidden" name="slug" value={slug} />
         <Button
           type="submit"
           size="lg"
           className="h-12 w-full text-base"
-          disabled={pending || state.status === "pay"}
+          disabled={busy}
         >
-          {pending
+          {pending || checking
             ? "Please wait..."
-            : state.status === "pay"
+            : opening
               ? "Opening payment..."
               : label}
         </Button>
       </form>
+      {details.dialog}
 
       {state.status === "done" && (
         <Alert>
           <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
+      )}
+
+      {popupError && (
+        <Alert variant="destructive">
+          <AlertDescription>{popupError}</AlertDescription>
         </Alert>
       )}
 
@@ -63,7 +137,7 @@ export function BuyButton({
                   <input type="hidden" name="kind" value={kind} />
                   <input type="hidden" name="slug" value={slug} />
                   <input type="hidden" name="clearCart" value="1" />
-                  <Button type="submit" variant="outline" disabled={pending}>
+                  <Button type="submit" variant="outline" disabled={busy}>
                     Remove them and pay
                   </Button>
                 </form>

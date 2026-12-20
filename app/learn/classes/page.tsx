@@ -113,10 +113,14 @@ function usePendingCheck(onDone: () => void) {
     if (!pending) return
     const check =
       pending.kind === "order"
-        ? studentApi<{ success: boolean; message: string }>(
+        ? studentApi<{ orderStatus: string; message: string }>(
             "payment/cashfree/verify",
             { orderId: pending.id }
-          ).then((r) => (r.success ? "Your trial class is booked." : null))
+          ).then((r) =>
+            r.orderStatus === "completed"
+              ? "Your trial class is booked."
+              : r.message
+          )
         : studentApi<{ status: string; message: string }>(
             "mentorship/packages/verify",
             { packageId: pending.id }

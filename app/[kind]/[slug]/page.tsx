@@ -284,7 +284,12 @@ export default async function ItemPage({
                   ))}
                 </dl>
               )}
-              <BuyButton kind={kind} slug={item.slug} label={cta} />
+              <BuyButton
+                kind={kind}
+                slug={item.slug}
+                label={cta}
+                paid={price > 0}
+              />
               {best && (
                 <Link
                   href={`/bundle/${encodeURIComponent(best.bundle.slug)}`}

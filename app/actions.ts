@@ -4,8 +4,10 @@ import { redirect } from "next/navigation"
 import { api, ApiError } from "@/lib/api"
 import { getCaller } from "@/lib/caller"
 import { effectivePrice, getStoreItem, KINDS, type Kind } from "@/lib/catalog"
+import type { CheckoutSession } from "@/lib/cashfree"
 import { flags } from "@/lib/flags"
 import { clearToken, getToken, safeNext, setToken } from "@/lib/session"
+import { getStore } from "@/lib/store"
 
 export type PayuFields = Record<string, string> & { payuUrl: string }
 
@@ -14,6 +16,7 @@ export type BuyState =
   | { status: "error"; message: string; cartConflict?: string[] }
   | { status: "done"; message: string }
   | { status: "pay"; payu: PayuFields }
+  | { status: "cashfree"; session: CheckoutSession }
 
 export type OtpMethod = "mobile" | "email"
 
@@ -154,6 +157,42 @@ const FREE_ENDPOINT: Partial<Record<Kind, string>> = {
   notes: "shop/enroll-free",
 }
 
+// Testkart answers a purchase with PayU's form fields, a Cashfree session, or "free" when
+// offers leave nothing to pay (that order is already completed).
+type PurchaseResult = Partial<PayuFields> & {
+  gateway?: string
+  isFree?: boolean
+  paymentData?: PayuFields
+  cashfree?: CheckoutSession
+}
+
+async function toPayment(
+  raw: unknown,
+  kind: Kind,
+  slug: string
+): Promise<BuyState> {
+  const res = raw as PurchaseResult
+  if (res.isFree || res.gateway === "free")
+    return { status: "done", message: "Added to your dashboard." }
+  if (res.cashfree) return { status: "cashfree", session: res.cashfree }
+
+  const payu = { ...(res.paymentData ?? res) } as PayuFields
+  delete payu.gateway
+  const store = await getStore()
+  if (!payu.payuUrl || !payu.hash || !store) {
+    return {
+      status: "error",
+      message: "The payment page could not be opened. Please try again.",
+    }
+  }
+  // PayU's hash does not cover the return addresses, so the student comes back to this store.
+  const back = `${store.origin}/checkout/payu/${kind}/${encodeURIComponent(slug)}`
+  return {
+    status: "pay",
+    payu: { ...payu, surl: back, furl: back },
+  }
+}
+
 export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
   const kind = String(form.get("kind")) as Kind
   const slug = String(form.get("slug"))
@@ -164,6 +203,8 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
   if (!token) redirect(`/login?next=/${kind}/${encodeURIComponent(slug)}`)
 
   const { item } = await getStoreItem(kind, slug)
+  // Orders record the address and device they come from.
+  const caller = await getCaller()
   const free = effectivePrice(item) === 0
 
   try {
@@ -172,6 +213,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
         await api("live-tests/enroll", {
           method: "POST",
           token,
+          caller,
           body: { liveTestId: item.id },
         })
         return {
@@ -179,25 +221,23 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
           message: "You are registered for this live test.",
         }
       }
-      const payu = await api<PayuFields>("live-tests/purchase", {
+      const res = await api("live-tests/purchase", {
         method: "POST",
         token,
+        caller,
         body: { liveTestId: item.id },
       })
-      return { status: "pay", payu }
+      return toPayment(res, kind, item.slug)
     }
 
     if (kind === "bundle") {
-      const res = await api<
-        { isFree?: boolean; paymentData?: PayuFields } & Partial<PayuFields>
-      >("bundles/purchase", {
+      const res = await api("bundles/purchase", {
         method: "POST",
         token,
+        caller,
         body: { bundleId: item.id },
       })
-      if (res.isFree)
-        return { status: "done", message: "Bundle added to your dashboard." }
-      return { status: "pay", payu: (res.paymentData ?? res) as PayuFields }
+      return toPayment(res, kind, item.slug)
     }
 
     const key = CART_KEY[kind]!
@@ -205,6 +245,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
       await api(FREE_ENDPOINT[kind]!, {
         method: "POST",
         token,
+        caller,
         body: { [key]: item.id },
       })
       return { status: "done", message: "Added to your dashboard." }
@@ -231,12 +272,13 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
     if (others.length === cart.items.length) {
       await api("cart/add", { method: "POST", token, body: { [key]: item.id } })
     }
-    const payu = await api<PayuFields>("payment/payu/initiate", {
+    const res = await api("payment/payu/initiate", {
       method: "POST",
       token,
+      caller,
       body: {},
     })
-    return { status: "pay", payu }
+    return toPayment(res, kind, item.slug)
   } catch (e) {
     if (
       e instanceof ApiError &&

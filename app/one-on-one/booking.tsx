@@ -11,6 +11,7 @@ import {
   money,
   useAction,
 } from "@/components/dash"
+import { useBuyerDetails } from "@/components/buyer-details"
 import { SlotPicker } from "@/components/slot-picker"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { buttonVariants } from "@/components/ui/button"
@@ -104,11 +105,13 @@ function TrialForm({
   const action = useAction()
   const [minutes, setMinutes] = useState<25 | 50>(50)
   const [slot, setSlot] = useState<string | null>(null)
+  const details = useBuyerDetails()
   const price = (m: 25 | 50) =>
     m === 25 ? prices.trialShort : prices.trialFull
 
   const book = () =>
     action.run(async () => {
+      if (!(await details.ensure())) return
       const res = await guard(() =>
         studentApi<Purchase>("mentorship/purchase", {
           teacherId: offerings.teacher.id,
@@ -125,11 +128,11 @@ function TrialForm({
           throw e
         }
         takePending()
-        const v = await studentApi<{ success: boolean; message: string }>(
+        const v = await studentApi<{ orderStatus: string; message: string }>(
           "payment/cashfree/verify",
           { orderId: res.session.orderId }
         )
-        if (!v.success)
+        if (v.orderStatus !== "completed")
           throw new Error(v.message || "The payment is not confirmed yet.")
       }
       router.push("/learn/classes?booked=1")
@@ -174,6 +177,7 @@ function TrialForm({
         </Link>
       )}
       <ErrorText>{action.error}</ErrorText>
+      {details.dialog}
     </div>
   )
 }
@@ -185,12 +189,14 @@ function PackageForm({ offerings }: { offerings: Offerings }) {
   const [minutes, setMinutes] = useState<25 | 50>(50)
   const max = offerings.maxClassesPerWeek
   const [perWeek, setPerWeek] = useState(Math.min(2, Math.max(1, max)))
+  const details = useBuyerDetails()
   const price = (m: 25 | 50) =>
     m === 25 ? prices.classShort : prices.classFull
   const total = price(minutes) * perWeek * PACKAGE_WEEKS
 
   const start = () =>
     action.run(async () => {
+      if (!(await details.ensure())) return
       const res = await guard(() =>
         studentApi<{
           packageId: string
@@ -244,6 +250,7 @@ function PackageForm({ offerings }: { offerings: Offerings }) {
         {action.busy ? "Opening autopay..." : "Set up autopay and pay"}
       </Button>
       <ErrorText>{action.error}</ErrorText>
+      {details.dialog}
     </div>
   )
 }

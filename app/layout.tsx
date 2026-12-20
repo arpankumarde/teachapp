@@ -14,6 +14,7 @@ import {
 } from "next/font/google"
 
 import "./globals.css"
+import { ClientContext } from "@/components/client-context"
 import { SiteChrome } from "@/components/site/chrome"
 import {
   SiteFooter,
@@ -185,6 +186,7 @@ export default async function RootLayout({
       )}
     >
       <body className="min-h-dvh">
+        <ClientContext />
         <TooltipProvider>
           <Toaster>
             <SiteChrome
