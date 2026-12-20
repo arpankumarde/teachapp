@@ -44,11 +44,22 @@ type Cached = { at: number; value: Resolution }
 const FRESH_MS = { hit: 60_000, miss: 30_000 }
 const MEMORY_MS = 10_000
 const STALE_SECONDS = 24 * 60 * 60
+const MEMORY_MAX = 5_000
 
 const memory = new Map<string, Cached>()
 
-function cacheKey(handle: string) {
+function handleKey(handle: string) {
   return `store:handle:${handle}`
+}
+
+function domainKey(domain: string, www: boolean) {
+  return `store:domain:${www ? "www." : ""}${domain}`
+}
+
+// Anyone can send any host name, so the map is emptied rather than left to grow.
+function remember(key: string, entry: Cached) {
+  if (memory.size >= MEMORY_MAX) memory.clear()
+  memory.set(key, entry)
 }
 
 function freshFor(value: Resolution) {
@@ -88,19 +99,14 @@ type Row = {
   website_url: string | null
   teacher_active: boolean
   eligible: boolean
+  connected_domain: string | null
 }
 
 // Eligibility mirrors Testkart's billing rule (helpers/subscriptionBillingStage.tsx
 // isCurrent): the latest active subscription, inside its period or past it with
 // live autopay for up to 30 days, on an Individual or Business plan.
-const LOOKUP = `
-  with match as (
-    select s.*, false as via_history from stores s where s.handle = $1
-    union all
-    select s.*, true from store_handle_history h
-      join stores s on s.id = h.store_id
-      where h.handle = $1 and h.held_until > now()
-  )
+const lookupSql = (match: string) => `
+  with match as (${match})
   select m.id, m.handle, m.subdomain_enabled, m.status, m.via_history, m.branding,
     t.id as teacher_id, t.slug, t.display_name, t.academy_name, t.avatar_url,
     t.tagline, t.public_email, t.public_phone, t.whatsapp_number, t.website_url,
@@ -118,11 +124,27 @@ const LOOKUP = `
             and ts.end_date > now() - interval '30 days'))
       order by ts.created_at desc
       limit 1
-    ), false) as eligible
+    ), false) as eligible,
+    (select d.domain from store_domains d
+      where d.store_id = m.id and d.status = 'connected') as connected_domain
   from match m
   join teachers t on t.id = m.teacher_id
   order by m.via_history
   limit 1`
+
+const BY_HANDLE = lookupSql(`
+    select s.*, false as via_history from stores s where s.handle = $1
+    union all
+    select s.*, true from store_handle_history h
+      join stores s on s.id = h.store_id
+      where h.handle = $1 and h.held_until > now()
+  `)
+
+const BY_DOMAIN = lookupSql(`
+    select s.*, false as via_history from store_domains sd
+      join stores s on s.id = sd.store_id
+      where sd.domain = $1 and sd.status in ('verified', 'connected')
+  `)
 
 function httpsUrl(raw: unknown) {
   if (typeof raw !== "string") return null
@@ -150,8 +172,17 @@ function bannersOf(branding: unknown): Banner[] {
   })
 }
 
-async function lookupDb(handle: string, host: string): Promise<Resolution> {
-  const { rows } = await db().query<Row>(LOOKUP, [handle])
+function toDomain(domain: string, permanent: boolean): Resolution {
+  return {
+    state: "redirect",
+    to: `https://www.${domain}`,
+    permanent,
+    keepPath: true,
+  }
+}
+
+async function lookupHandle(handle: string, host: string): Promise<Resolution> {
+  const { rows } = await db().query<Row>(BY_HANDLE, [handle])
   const row = rows[0]
   if (!row) return { state: "missing" }
   if (!row.teacher_active) return { state: "unavailable" }
@@ -163,9 +194,29 @@ async function lookupDb(handle: string, host: string): Promise<Resolution> {
       keepPath: true,
     }
   }
-  if (row.status !== "active" || !row.subdomain_enabled || !row.eligible) {
+  if (row.status !== "active" || !row.eligible)
     return profileRedirect(row.slug, host)
-  }
+  if (row.connected_domain) return toDomain(row.connected_domain, false)
+  if (!row.subdomain_enabled) return profileRedirect(row.slug, host)
+  return liveStore(row)
+}
+
+// www is the store's address; the bare domain only redirects to it.
+async function lookupDomain(
+  domain: string,
+  www: boolean,
+  host: string
+): Promise<Resolution> {
+  const { rows } = await db().query<Row>(BY_DOMAIN, [domain])
+  const row = rows[0]
+  if (!row) return { state: "missing" }
+  if (!row.teacher_active) return { state: "unavailable" }
+  if (row.status !== "active" || !row.eligible)
+    return profileRedirect(row.slug, host)
+  return www ? liveStore(row) : toDomain(domain, true)
+}
+
+function liveStore(row: Row): Resolution {
   if (!row.slug) return { state: "unavailable" }
   return {
     state: "live",
@@ -230,8 +281,10 @@ async function lookupStub(handle: string): Promise<Resolution> {
   }
 }
 
-export async function resolveHandle(handle: string, host: string): Promise<Resolution> {
-  const key = cacheKey(handle)
+async function resolveCached(
+  key: string,
+  load: () => Promise<Resolution>
+): Promise<Resolution> {
   const now = Date.now()
 
   const mem = memory.get(key)
@@ -239,20 +292,21 @@ export async function resolveHandle(handle: string, host: string): Promise<Resol
 
   const shared = await cacheGet<Cached>(key)
   if (shared && now - shared.at < freshFor(shared.value)) {
-    memory.set(key, { at: now, value: shared.value })
+    remember(key, { at: now, value: shared.value })
     return shared.value
   }
 
   try {
-    const value =
-      resolverMode() === "db"
-        ? await lookupDb(handle, host)
-        : await lookupStub(handle)
-    memory.set(key, { at: now, value })
-    await cacheSet(key, { at: now, value }, STALE_SECONDS)
+    const value = await load()
+    remember(key, { at: now, value })
+    await cacheSet(
+      key,
+      { at: now, value },
+      value.state === "missing" ? FRESH_MS.miss / 1000 : STALE_SECONDS
+    )
     return value
   } catch (e) {
-    console.error("[store] lookup failed", handle, e instanceof Error ? e.message : e)
+    console.error("[store] lookup failed", key, e instanceof Error ? e.message : e)
     const stale = [mem, shared].find(
       (c): c is Cached => !!c && now - c.at < STALE_SECONDS * 1000
     )
@@ -263,12 +317,30 @@ export async function resolveHandle(handle: string, host: string): Promise<Resol
 export async function resolveHost(rawHost: string): Promise<Resolution> {
   const host = normaliseHost(rawHost)
   const kind = classifyHost(host)
-  if (kind.kind !== "store") return { state: "missing" }
-  return resolveHandle(kind.handle, host)
+  if (kind.kind === "store") {
+    return resolveCached(handleKey(kind.handle), () =>
+      resolverMode() === "db"
+        ? lookupHandle(kind.handle, host)
+        : lookupStub(kind.handle)
+    )
+  }
+  if (kind.kind === "custom" && resolverMode() === "db") {
+    return resolveCached(domainKey(kind.domain, kind.www), () =>
+      lookupDomain(kind.domain, kind.www, host)
+    )
+  }
+  return { state: "missing" }
+}
+
+async function forget(keys: string[]) {
+  for (const k of keys) memory.delete(k)
+  await cacheDel(...keys)
 }
 
 export async function forgetHandles(handles: string[]) {
-  const keys = handles.map(cacheKey)
-  for (const k of keys) memory.delete(k)
-  await cacheDel(...keys)
+  await forget(handles.map(handleKey))
+}
+
+export async function forgetDomains(domains: string[]) {
+  await forget(domains.flatMap((d) => [domainKey(d, false), domainKey(d, true)]))
 }

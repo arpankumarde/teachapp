@@ -67,6 +67,7 @@ export function storeNameProblem(name: string): string | null {
 export type HostKind =
   | { kind: "app" }
   | { kind: "store"; handle: string }
+  | { kind: "custom"; domain: string; www: boolean }
   | { kind: "other" }
 
 export function normaliseHost(raw: string) {
@@ -94,7 +95,29 @@ export function classifyHost(raw: string): HostKind {
     const handle = process.env.DEV_STORE_HANDLE
     return handle ? { kind: "store", handle } : { kind: "other" }
   }
-  return { kind: "other" }
+
+  const www = host.startsWith("www.")
+  const domain = www ? host.slice(4) : host
+  return isCustomDomain(domain)
+    ? { kind: "custom", domain, www }
+    : { kind: "other" }
+}
+
+// Teachers' records point at <store code>.domains.teachapp.in (CUSTOM-DOMAINS.md).
+export function connectTarget(code: string) {
+  return `${code}.domains.${ROOT_DOMAIN}`
+}
+
+const DOMAIN_PATTERN =
+  /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/
+
+// A bare domain a teacher could own: never www, and never one of ours.
+export function isCustomDomain(domain: string) {
+  if (domain.length > 249 || !DOMAIN_PATTERN.test(domain)) return false
+  if (domain.startsWith("www.")) return false
+  return ![ROOT_DOMAIN, "testkart.in"].some(
+    (own) => domain === own || domain.endsWith(`.${own}`)
+  )
 }
 
 export function storeHost(handle: string) {

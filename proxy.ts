@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { classifyHost, LANDING_URL, normaliseHost } from "@/lib/hosts"
-import { resolveHandle } from "@/lib/store-resolve"
+import { resolveHost } from "@/lib/store-resolve"
 
 const PLAIN_PAGE: Record<number, { title: string; body: string; link: boolean }> = {
   404: {
@@ -46,18 +46,16 @@ export async function proxy(request: NextRequest) {
   const host = normaliseHost(
     request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? ""
   )
-  const kind = classifyHost(host)
 
-  if (kind.kind === "app") {
+  if (classifyHost(host).kind === "app") {
     const url = new URL(LANDING_URL)
     url.searchParams.set("utm_source", host)
     url.searchParams.set("utm_medium", "redirect")
     url.searchParams.set("utm_campaign", "app_host")
     return NextResponse.redirect(url, 307)
   }
-  if (kind.kind === "other") return plainPage(404)
 
-  const res = await resolveHandle(kind.handle, host)
+  const res = await resolveHost(host)
   switch (res.state) {
     case "live":
       return NextResponse.next()
