@@ -2,8 +2,9 @@ import "server-only"
 import { Resolver } from "node:dns/promises"
 import { BlockList } from "node:net"
 import { connect } from "node:tls"
+import { api } from "./api"
 import { db } from "./db"
-import { connectTarget } from "./hosts"
+import { connectTarget, storeHost } from "./hosts"
 import { forgetDomains, forgetHandles } from "./store-resolve"
 
 // Moves a teacher's domain from pending to verified to connected, and records what
@@ -13,10 +14,12 @@ type Status = "pending" | "verified" | "connected"
 
 type DomainRow = {
   id: number
+  store_id: number
   domain: string
   code: string
   status: Status
   handle: string
+  down: boolean
 }
 
 export type DomainReport = {
@@ -27,6 +30,9 @@ export type DomainReport = {
 }
 
 const CERT_ALERT_DAYS = 14
+// A connected domain is given up as down when a check still fails this long after the
+// first failure, so it takes two daily checks and a short fault never counts.
+const DOWN_AFTER_HOURS = 20
 const DAY_MS = 24 * 60 * 60 * 1000
 
 // From https://www.cloudflare.com/ips (checked 19-12-2026). Same list as deploy/Caddyfile.
@@ -171,17 +177,17 @@ async function inspect(row: DomainRow) {
       problems.push(
         `${www} is on the orange cloud, which hides the store code. Set it to DNS only until the domain is verified.`
       )
-      return { status: row.status, problems, days: null }
+      return { status: row.status, problems, days: null, broken: false }
     }
     const cnames = await records(resolver.resolveCname(www))
     if (!cnames.some((c) => c.toLowerCase().replace(/\.$/, "") === target)) {
       if (wwwState === "grey")
         problems.push(`${www} does not use this store's code. Point it at ${target}.`)
-      return { status: row.status, problems, days: null }
+      return { status: row.status, problems, days: null, broken: false }
     }
     if (!(await markVerified(row))) {
       problems.push("Another store already holds this domain.")
-      return { status: row.status, problems, days: null }
+      return { status: row.status, problems, days: null, broken: false }
     }
   }
 
@@ -205,16 +211,16 @@ async function inspect(row: DomainRow) {
   }
 
   let status: Status = row.status === "connected" ? "connected" : "verified"
+  const wwwOk = wwwState !== "missing" && (await reachesUs(www))
   if (wwwState === "orange" && bareState === "orange") {
-    const [wwwOk, bareOk] = await Promise.all([
-      reachesUs(www),
-      reachesUs(row.domain),
-    ])
+    const bareOk = await reachesUs(row.domain)
     if (wwwOk && bareOk) status = "connected"
     if (!wwwOk) problems.push(`${www} does not reach the store through Cloudflare.`)
     if (!bareOk)
       problems.push(`${row.domain} does not reach the store through Cloudflare.`)
   } else {
+    if (!wwwOk && (wwwState === "orange" || wwwState === "grey"))
+      problems.push(`${www} does not open the store.`)
     const grey = [
       wwwState === "grey" ? www : null,
       bareState === "grey" ? row.domain : null,
@@ -224,7 +230,8 @@ async function inspect(row: DomainRow) {
         `Not protected by Cloudflare yet: set SSL/TLS to Full (strict), then switch ${grey.join(" and ")} to the orange cloud.`
       )
   }
-  return { status, problems, days }
+  // www is the store's address. A bare domain that fails only loses its redirect.
+  return { status, problems, days, broken: status === "connected" && !wwwOk }
 }
 
 // False when another store proved ownership of the same domain first.
@@ -241,6 +248,47 @@ async function markVerified(row: DomainRow) {
   }
   await forgetDomains([row.domain])
   return true
+}
+
+// Testkart emails the teacher and records that it did, so a failed send is tried again
+// by the next check.
+async function tellTeacher(storeId: number) {
+  try {
+    await api("teachapp/domain-down", {
+      method: "POST",
+      body: {},
+      caller: { clientIp: "127.0.0.1", storeId },
+      timeoutMs: 10_000,
+    })
+  } catch (e) {
+    console.error(
+      "[domains] could not tell the teacher",
+      storeId,
+      e instanceof Error ? e.message : e
+    )
+  }
+}
+
+// Saves the outcome. failing_since starts with the first failed check of a connected
+// domain; down_at follows once it has lasted. One good check clears both.
+async function save(
+  row: DomainRow,
+  status: Status,
+  problem: string | null,
+  broken: boolean
+) {
+  const { rows } = await db().query<{ down: boolean; told: boolean }>(
+    `update store_domains set status = $2, problem = $3, checked_at = now(), updated_at = now(),
+       connected_at = case when $2 = 'connected' then coalesce(connected_at, now()) else connected_at end,
+       failing_since = case when $4 then coalesce(failing_since, now()) end,
+       down_at = case when $4 and failing_since <= now() - make_interval(hours => $5)
+         then coalesce(down_at, now()) end,
+       down_notified_at = case when $4 then down_notified_at end
+     where id = $1
+     returning down_at is not null as down, down_notified_at is not null as told`,
+    [row.id, status, problem, broken, DOWN_AFTER_HOURS]
+  )
+  return rows[0] ?? { down: false, told: true }
 }
 
 const running = new Map<number, Promise<DomainReport | null>>()
@@ -260,7 +308,8 @@ export async function checkDomains(
   only: { domain?: string; storeId?: number } = {}
 ): Promise<DomainReport[]> {
   const { rows } = await db().query<DomainRow>(
-    `select d.id, d.domain, d.code, d.status, s.handle
+    `select d.id, d.store_id, d.domain, d.code, d.status, s.handle,
+       d.down_at is not null as down
      from store_domains d join stores s on s.id = d.store_id
      where ($1::text is null or d.domain = $1)
        and ($2::int is null or d.store_id = $2)
@@ -270,19 +319,22 @@ export async function checkDomains(
   const reports: DomainReport[] = []
   for (const row of rows) {
     try {
-      const { status, problems, days } = await inspect(row)
+      const { status, problems, days, broken } = await inspect(row)
       const problem = problems.join(" ") || null
-      await db().query(
-        `update store_domains set status = $2, problem = $3, checked_at = now(), updated_at = now(),
-           connected_at = case when $2 = 'connected' then coalesce(connected_at, now()) else connected_at end
-         where id = $1`,
-        [row.id, status, problem]
-      )
-      if (status !== row.status) {
+      const { down, told } = await save(row, status, problem, broken)
+      if (status !== row.status || down !== row.down) {
         await forgetDomains([row.domain])
         await forgetHandles([row.handle])
       }
-      reports.push({ domain: row.domain, status, problem, certificateDays: days })
+      if (down && !told) await tellTeacher(row.store_id)
+      reports.push({
+        domain: row.domain,
+        status,
+        problem: down
+          ? `${problem} ${storeHost(row.handle)} no longer redirects there until it works.`
+          : problem,
+        certificateDays: days,
+      })
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e)
       console.error("[domains] check failed", row.domain, message)

@@ -21,8 +21,8 @@ type ApiOptions = {
   tags?: string[]
   // Signs the call for this student (lib/sign.ts); signed calls are never cached.
   caller?: Caller | null
+  timeoutMs?: number
 }
-
 
 export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   const url = new URL(`${BASE_URL}/_api/${path}`)
@@ -42,6 +42,7 @@ export async function api<T>(path: string, opts: ApiOptions = {}): Promise<T> {
     method,
     headers,
     body,
+    signal: opts.timeoutMs ? AbortSignal.timeout(opts.timeoutMs) : undefined,
     ...(opts.token ||
     opts.caller ||
     method === "POST" ||

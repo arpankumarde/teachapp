@@ -126,7 +126,7 @@ const lookupSql = (match: string) => `
       limit 1
     ), false) as eligible,
     (select d.domain from store_domains d
-      where d.store_id = m.id and d.status = 'connected') as connected_domain
+      where d.store_id = m.id and d.status = 'connected' and d.down_at is null) as connected_domain
   from match m
   join teachers t on t.id = m.teacher_id
   order by m.via_history
