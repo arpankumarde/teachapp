@@ -1,13 +1,13 @@
 "use client"
 
 import { useParams } from "next/navigation"
+import { Bubble, fitsBubbles } from "@/components/site/bubbles"
 import {
+  Empty,
   ErrorText,
   LinkButton,
   Loading,
   PageTitle,
-  Section,
-  Table,
   date,
 } from "@/components/dash"
 import { Badge } from "@/components/ui/badge"
@@ -65,54 +65,66 @@ export default function TestSeriesPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageTitle>{data.title}</PageTitle>
-      <Progress value={Math.round(data.progressPercentage)}>
-        <span className="text-sm text-muted-foreground">
+      <div className="-mt-4 flex flex-col gap-3">
+        <p className="text-lg text-muted-foreground">
           {data.completedItems} of {data.totalItems} tests done
           {data.averageScore != null &&
-            ` - average score ${Math.round(data.averageScore)}`}
-        </span>
-      </Progress>
-      <Section title="Tests">
-        <Table
-          rows={items}
-          rowKey={(t) => t.id}
-          empty="No tests in this series yet."
-          columns={[
-            { label: "Test", render: (t) => t.title },
-            { label: "Details", render: details },
-            {
-              label: "Status",
-              render: (t) =>
-                t.scheduledDate && new Date(t.scheduledDate) > now ? (
+            `, average score ${Math.round(data.averageScore)}`}
+        </p>
+        {!fitsBubbles(items.length) && (
+          <Progress
+            value={Math.round(data.progressPercentage)}
+            aria-label="Progress"
+          />
+        )}
+      </div>
+      {items.length === 0 ? (
+        <Empty>No tests in this series yet.</Empty>
+      ) : (
+        <ul className="divide-y rounded-lg border">
+          {items.map((t) => {
+            const opensLater =
+              t.scheduledDate && new Date(t.scheduledDate) > now
+            return (
+              <li
+                key={t.id}
+                className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:px-4"
+              >
+                <Bubble filled={t.isCompleted} className="size-5" />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-base leading-snug font-semibold">
+                    {t.title}
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    <span className="sr-only">
+                      {t.isCompleted ? "Attempted. " : "Not attempted. "}
+                    </span>
+                    {details(t)}
+                    {t.bestScore != null && (
+                      <span className="font-medium text-foreground">
+                        , best score {t.bestScore}
+                      </span>
+                    )}
+                  </p>
+                </div>
+                {opensLater && (
                   <Badge variant="outline">Opens {date(t.scheduledDate)}</Badge>
-                ) : t.isCompleted ? (
-                  <Badge>Attempted</Badge>
-                ) : (
-                  <Badge variant="secondary">Not attempted</Badge>
-                ),
-            },
-            {
-              label: "Best score",
-              render: (t) => (t.bestScore == null ? "-" : t.bestScore),
-            },
-            {
-              label: "Actions",
-              render: (t) => (
-                <div className="flex flex-wrap gap-2">
-                  <LinkButton href={`/learn/item/${t.id}?series=${data.id}`}>
-                    Open
-                  </LinkButton>
+                )}
+                <div className="flex gap-2">
                   {t.completedAttemptsCount > 0 && (
                     <LinkButton href={`/learn/results/${t.id}`}>
                       Result
                     </LinkButton>
                   )}
+                  <LinkButton href={`/learn/item/${t.id}?series=${data.id}`}>
+                    Open
+                  </LinkButton>
                 </div>
-              ),
-            },
-          ]}
-        />
-      </Section>
+              </li>
+            )
+          })}
+        </ul>
+      )}
     </div>
   )
 }

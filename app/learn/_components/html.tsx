@@ -16,7 +16,7 @@ export function Html({
   return (
     <div
       className={cn(
-        "max-w-none text-sm leading-relaxed break-words [&_img]:inline-block [&_img]:max-w-full [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:mb-2 [&_table]:border-collapse [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2 [&_ul]:list-disc [&_ul]:ps-5",
+        "max-w-none text-base leading-relaxed break-words [&_img]:inline-block [&_img]:max-w-full [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:mb-2 [&_p:last-child]:mb-0 [&_table]:border-collapse [&_td]:border [&_td]:px-2 [&_th]:border [&_th]:px-2 [&_ul]:list-disc [&_ul]:ps-5",
         className
       )}
       dangerouslySetInnerHTML={{ __html: safe }}

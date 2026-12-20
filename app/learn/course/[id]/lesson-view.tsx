@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Button, Empty, ErrorText, Loading } from "@/components/dash"
+import { LetterBubble } from "@/components/site/letter-bubble"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
@@ -170,7 +171,7 @@ function QuizLesson({ raw }: { raw: string | null }) {
     <div className="flex flex-col gap-5">
       {questions.map((q, i) => (
         <div key={q.id} className="flex flex-col gap-2">
-          <div className="flex gap-2 font-medium">
+          <div className="flex gap-2 text-base leading-relaxed font-medium">
             <span>{i + 1}.</span>
             <Html html={q.questionText} />
           </div>
@@ -181,9 +182,17 @@ function QuizLesson({ raw }: { raw: string | null }) {
             }
           >
             {LETTERS.filter((l) => q[`option${l}`]).map((l) => (
-              <Label key={l} className="font-normal">
-                <RadioGroupItem value={l} disabled={checked} />
-                <span>{l}.</span>
+              <Label
+                key={l}
+                className="group/option w-fit rounded-lg text-base font-normal has-focus-visible:ring-3 has-focus-visible:ring-ring/50"
+              >
+                <RadioGroupItem
+                  value={l}
+                  disabled={checked}
+                  className="sr-only absolute!"
+                />
+                <LetterBubble letter={l} />
+                <span className="sr-only">{l}.</span>
                 <Html html={q[`option${l}`]} />
                 {checked && l === q.correctAnswer && (
                   <Badge variant="secondary">Correct answer</Badge>

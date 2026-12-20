@@ -23,9 +23,7 @@ export function Stars({
           key={n}
           className={cn(
             "size-4",
-            n <= filled
-              ? "fill-amber-500 text-amber-600"
-              : "fill-transparent text-foreground/25"
+            n <= filled ? "fill-star text-star" : "fill-transparent text-input"
           )}
           aria-hidden
         />
@@ -61,7 +59,7 @@ export function ReviewCard({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span
           aria-hidden
-          className="flex size-8 items-center justify-center rounded-full bg-tint text-sm font-semibold text-primary"
+          className="flex size-8 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground"
         >
           {review.name.charAt(0)}
         </span>
@@ -82,7 +80,7 @@ export function ReviewCard({
         <p className="text-xs text-muted-foreground">On {review.context}</p>
       )}
       {review.text && (
-        <p className="text-[0.9375rem] leading-relaxed text-pretty whitespace-pre-line text-foreground/90">
+        <p className="text-[0.9375rem] leading-relaxed text-pretty whitespace-pre-line text-foreground">
           {review.text}
         </p>
       )}
@@ -92,7 +90,7 @@ export function ReviewCard({
             <MessageSquareReply className="size-4" aria-hidden />
             Reply from {storeName}
           </p>
-          <p className="mt-1 leading-relaxed whitespace-pre-line text-foreground/85">
+          <p className="mt-1 leading-relaxed whitespace-pre-line text-foreground">
             {review.reply}
           </p>
         </div>
@@ -141,12 +139,12 @@ export function ReviewsSection({
       className="scroll-mt-24"
       id="reviews-section"
     >
-      <h2 id="reviews" className="text-xl font-bold tracking-tight">
+      <h2 id="reviews" className="text-2xl font-bold tracking-[-0.01em]">
         Ratings and reviews
       </h2>
       <div className="mt-4 grid gap-6 rounded-2xl border bg-card p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-10 sm:p-6">
         <div className="flex flex-col items-start gap-1.5">
-          <p className="text-4xl font-bold tracking-tight tabular-nums">
+          <p className="text-5xl font-bold tracking-tight tabular-nums">
             {mean.toFixed(1)}
           </p>
           <Stars value={mean} />
@@ -163,10 +161,7 @@ export function ReviewsSection({
               >
                 <span className="inline-flex items-center gap-1 font-medium tabular-nums">
                   {star}
-                  <Star
-                    className="size-3.5 fill-amber-500 text-amber-600"
-                    aria-hidden
-                  />
+                  <Star className="size-3.5 fill-star text-star" aria-hidden />
                 </span>
                 <span className="h-2 overflow-hidden rounded-full bg-muted">
                   <span

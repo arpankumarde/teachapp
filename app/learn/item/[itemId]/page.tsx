@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { qs, studentApi } from "@/lib/client"
+import { FactGrid } from "../../_components/facts"
 import { attemptHref, resultsHref } from "../../_lib/attempt"
 import { useGuard, useStudentLoad } from "../../_lib/student"
 
@@ -180,23 +181,31 @@ export default function TestItemPage() {
       >
         {t.title}
       </PageTitle>
-      <p className="text-sm text-muted-foreground">{info.package.title}</p>
+      <p className="-mt-4 text-lg text-muted-foreground">
+        {info.package.title}
+      </p>
 
       {!info.access.hasAccess && (
         <ErrorText>You do not have access to this test.</ErrorText>
       )}
 
       <Section title="Instructions">
-        <div className="grid gap-2 text-sm sm:grid-cols-2">
-          <span>Questions: {t.totalQuestions}</span>
-          <span>Total marks: {t.totalMarks}</span>
-          <span>Correct answer: +{t.positiveMarks}</span>
-          <span>Wrong answer: -{t.negativeMarks}</span>
-          <span>Timing: {timingLabel(t)}</span>
-          {t.scheduledDate && <span>Opens: {date(t.scheduledDate)}</span>}
-        </div>
+        <FactGrid
+          tone="test"
+          rows={[
+            { label: "Questions", value: t.totalQuestions },
+            { label: "Total marks", value: t.totalMarks },
+            { label: "Correct answer", value: `+${t.positiveMarks}` },
+            { label: "Wrong answer", value: `-${t.negativeMarks}` },
+            { label: "Timing", value: timingLabel(t) },
+            !!t.scheduledDate && {
+              label: "Opens",
+              value: date(t.scheduledDate),
+            },
+          ]}
+        />
         {t.description && (
-          <p className="text-sm whitespace-pre-line">{t.description}</p>
+          <p className="text-base whitespace-pre-line">{t.description}</p>
         )}
         <Table
           rows={info.subjects}
@@ -214,7 +223,7 @@ export default function TestItemPage() {
             { label: "Attempt limit", render: limitLabel },
           ]}
         />
-        <ul className="list-disc ps-5 text-sm text-muted-foreground">
+        <ul className="flex list-disc flex-col gap-1 ps-5 text-base">
           <li>The test is submitted automatically when the time runs out.</li>
           <li>
             Your answers are saved as you go, so you can pause and resume later.
@@ -270,6 +279,7 @@ export default function TestItemPage() {
         <div>
           <Button
             size="lg"
+            className="h-12 px-6 text-base"
             disabled={action.busy || !info.access.hasAccess || notYet}
             onClick={start}
           >

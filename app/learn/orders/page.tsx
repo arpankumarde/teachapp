@@ -1,12 +1,11 @@
 "use client"
 
 import {
+  Empty,
   ErrorText,
   LinkButton,
   Loading,
   PageTitle,
-  Section,
-  Table,
   date,
   money,
 } from "@/components/dash"
@@ -58,31 +57,38 @@ export default function OrdersPage() {
   return (
     <div className="flex flex-col gap-4">
       <PageTitle>My orders</PageTitle>
-      <Section>
-        <Table
-          rows={data ?? []}
-          rowKey={(o) => o.id}
-          empty="You have no orders on this site yet."
-          columns={[
-            { label: "Order", render: (o) => `#${o.id}` },
-            { label: "Items", render: (o) => o.title },
-            { label: "Date", render: (o) => date(o.createdAt) },
-            {
-              label: "Status",
-              render: (o) => (
-                <Badge variant={statusVariant(o.status)}>{o.status}</Badge>
-              ),
-            },
-            { label: "Total", render: (o) => money(o.totalAmount) },
-            {
-              label: "Actions",
-              render: (o) => (
-                <LinkButton href={`/learn/orders/${o.id}`}>View</LinkButton>
-              ),
-            },
-          ]}
-        />
-      </Section>
+      {!data?.length ? (
+        <Empty>You have no orders on this site yet.</Empty>
+      ) : (
+        <ul className="divide-y rounded-lg border">
+          {data.map((o) => (
+            <li
+              key={o.id}
+              className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-5"
+            >
+              <div className="min-w-0 flex-1">
+                <h2 className="text-base leading-snug font-semibold">
+                  {o.title}
+                </h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  Order #{o.id}, {date(o.createdAt)}
+                </p>
+              </div>
+              <div className="flex items-center gap-4">
+                <Badge variant={statusVariant(o.status)} className="capitalize">
+                  {o.status}
+                </Badge>
+                <span className="text-base font-bold whitespace-nowrap tabular-nums sm:min-w-20 sm:text-end">
+                  {money(o.totalAmount)}
+                </span>
+                <span className="max-sm:ms-auto">
+                  <LinkButton href={`/learn/orders/${o.id}`}>View</LinkButton>
+                </span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

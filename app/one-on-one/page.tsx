@@ -52,10 +52,10 @@ export default async function OneOnOnePage() {
           <AvatarFallback>{teacher.displayName.slice(0, 1)}</AvatarFallback>
         </Avatar>
         <div>
-          <h1 className="text-xl font-semibold">
+          <h1 className="text-3xl leading-tight font-bold tracking-[-0.02em]">
             1:1 classes with {teacher.displayName}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-base text-muted-foreground">
             Live, one student and one teacher, on video in your browser.
           </p>
         </div>
@@ -97,7 +97,7 @@ export default async function OneOnOnePage() {
         </CardContent>
       </Card>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="text-sm text-muted-foreground">
         You can cancel or move a class for free up to {FREE_CHANGE_HOURS} hours
         before it starts. Later than that, or if you miss it, the class is
         charged. Booking needs a verified email address and mobile number on

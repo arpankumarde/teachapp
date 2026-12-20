@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { ErrorText } from "@/components/dash"
+import { fitsBubbles, ProgressBubbles } from "@/components/site/bubbles"
 import { Cover } from "@/components/site/product"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
@@ -22,6 +23,8 @@ export type LearnCardProps = {
   status?: { label: string; strong?: boolean }
   meta?: string
   progress?: number
+  // Shown as bubbles when the series is short enough.
+  steps?: { done: number; total: number }
   action: string
 }
 
@@ -33,12 +36,6 @@ function istTime(value: string) {
     hour: "numeric",
     minute: "2-digit",
   })
-}
-
-function progressStatus(percent: number) {
-  if (percent >= 100) return { label: "Completed", strong: true }
-  if (percent > 0) return { label: "In progress" }
-  return { label: "Not started" }
 }
 
 function progressAction(percent: number, done: string) {
@@ -53,9 +50,9 @@ export function testCard(t: EnrolledTest): LearnCardProps {
     kind: "test",
     title: t.title,
     image: t.thumbnailUrl,
-    status: progressStatus(t.progressPercentage),
     meta: `${t.completedItems} of ${t.totalItems} tests done${score}`,
     progress: t.progressPercentage,
+    steps: { done: t.completedItems, total: t.totalItems },
     action: progressAction(t.progressPercentage, "View results"),
   }
 }
@@ -67,7 +64,6 @@ export function courseCard(c: EnrolledCourse): LearnCardProps {
     kind: "course",
     title: c.title,
     image: c.thumbnailImageUrl,
-    status: progressStatus(percent),
     meta: `${Math.round(percent)}% done`,
     progress: percent,
     action: progressAction(percent, "Watch again"),
@@ -111,21 +107,40 @@ export function noteCard(p: Purchase): LearnCardProps {
     kind: "notes",
     title: p.title,
     image: p.thumbnailUrl,
-    meta: [
-      p.fileCount > 1 ? `${p.fileCount} files` : "",
-      p.allowDownload ? "Can be downloaded" : "Read online",
-    ]
-      .filter(Boolean)
-      .join(", "),
+    meta:
+      p.fileCount > 1
+        ? `${p.fileCount} files, ${p.allowDownload ? "can be downloaded" : "read online"}`
+        : p.allowDownload
+          ? "Can be downloaded"
+          : "Read online",
     action: "Read",
   }
+}
+
+export function CardProgress({ card }: { card: LearnCardProps }) {
+  const { progress, steps, meta } = card
+  if (progress == null) return null
+  if (steps && fitsBubbles(steps.total))
+    return (
+      <ProgressBubbles
+        done={steps.done}
+        total={steps.total}
+        label={meta ?? "Progress"}
+      />
+    )
+  return (
+    <Progress
+      value={Math.min(100, Math.round(progress))}
+      aria-label="Progress"
+    />
+  )
 }
 
 function LearnCard(card: LearnCardProps) {
   return (
     <Link
       href={card.href}
-      className="group flex flex-col overflow-hidden rounded-2xl border bg-card outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/40"
+      className="group flex flex-col overflow-hidden rounded-2xl bg-card shadow-card transition-shadow outline-none hover:shadow-card-hover focus-visible:ring-3 focus-visible:ring-ring"
     >
       <Cover
         kind={card.kind}
@@ -137,20 +152,15 @@ function LearnCard(card: LearnCardProps) {
             {card.status.label}
           </Badge>
         )}
-        <h3 className="line-clamp-2 leading-snug font-semibold">
+        <h3 className="line-clamp-2 text-lg leading-tight font-semibold">
           {card.title}
         </h3>
         {card.meta && (
-          <p className="text-sm text-muted-foreground">{card.meta}</p>
+          <p className="text-[0.9375rem] text-muted-foreground">{card.meta}</p>
         )}
         <div className="mt-auto flex flex-col gap-3 pt-1">
-          {card.progress != null && (
-            <Progress
-              value={Math.min(100, Math.round(card.progress))}
-              aria-label="Progress"
-            />
-          )}
-          <span className="flex items-center gap-1 text-sm font-semibold text-primary group-hover:underline">
+          <CardProgress card={card} />
+          <span className="flex items-center gap-1 text-base font-semibold text-primary group-hover:underline">
             {card.action}
             <ChevronRight className="size-4" aria-hidden />
           </span>
@@ -176,8 +186,8 @@ export function CardGrid({
     )
   if (!cards.length)
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border bg-card p-4">
-        <p className="me-auto text-sm font-medium">{empty}</p>
+      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-tint p-4">
+        <p className="me-auto text-base font-medium">{empty}</p>
         <Link
           href={browse.href}
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}

@@ -1,6 +1,5 @@
 "use client"
 
-import { CheckCircle2Icon, CircleIcon } from "lucide-react"
 import { useParams } from "next/navigation"
 import { useState } from "react"
 import {
@@ -11,6 +10,7 @@ import {
   PageTitle,
   useAction,
 } from "@/components/dash"
+import { Bubble } from "@/components/site/bubbles"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item"
@@ -131,11 +131,10 @@ export default function CoursePlayerPage() {
                       className="text-start"
                     >
                       <ItemMedia variant="icon">
-                        {done.has(l.id) ? (
-                          <CheckCircle2Icon className="text-primary" />
-                        ) : (
-                          <CircleIcon className="text-muted-foreground" />
-                        )}
+                        <Bubble filled={done.has(l.id)} />
+                        <span className="sr-only">
+                          {done.has(l.id) ? "Done" : "Not done"}
+                        </span>
                       </ItemMedia>
                       <ItemContent>
                         <ItemTitle>{l.title}</ItemTitle>

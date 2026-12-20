@@ -2,8 +2,9 @@ import { Globe, Mail, MessageCircle, Phone } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { JsonLd } from "@/components/site/json-ld"
+import { PageHeader } from "@/components/site/page-header"
 import { CONTAINER } from "@/components/site/shell"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarImage } from "@/components/ui/avatar"
 import { getStoreProfile, type SocialNetwork } from "@/lib/catalog"
 import { getStorePolicies } from "@/lib/policies"
 import { cn } from "@/lib/utils"
@@ -14,6 +15,12 @@ const NETWORKS: Record<SocialNetwork, string> = {
   facebook: "Facebook",
   twitter: "X (Twitter)",
   linkedin: "LinkedIn",
+}
+
+function networkName(key: string) {
+  return (
+    NETWORKS[key as SocialNetwork] ?? key.charAt(0).toUpperCase() + key.slice(1)
+  )
 }
 
 function safeUrl(raw: string | null | undefined) {
@@ -52,7 +59,7 @@ export default async function AboutPage() {
   const socials = Object.entries(teacher.socialLinks ?? {})
     .map(([key, value]) => ({
       key,
-      label: NETWORKS[key as SocialNetwork] ?? key,
+      label: networkName(key),
       url: safeUrl(value),
     }))
     .filter((s): s is { key: string; label: string; url: URL } => !!s.url)
@@ -79,7 +86,9 @@ export default async function AboutPage() {
     website && {
       icon: Globe,
       label: "Website",
-      value: (website.host + website.pathname).replace(/^www\./, "").replace(/\/$/, ""),
+      value: (website.host + website.pathname)
+        .replace(/^www\./, "")
+        .replace(/\/$/, ""),
       href: website.toString(),
     },
   ].filter((c) => !!c)
@@ -106,7 +115,7 @@ export default async function AboutPage() {
   const expertise = teacher.expertiseAreas?.filter(Boolean) ?? []
 
   return (
-    <div className={cn(CONTAINER, "pt-10 sm:pt-14")}>
+    <>
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -120,45 +129,48 @@ export default async function AboutPage() {
         }}
       />
 
-      <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <article>
-          <div className="flex items-center gap-4">
-            <Avatar className="size-16 outline outline-border">
-              {store.avatarUrl && <AvatarImage src={store.avatarUrl} alt="" />}
-              <AvatarFallback className="bg-primary font-display text-2xl text-primary-foreground">
-                {store.name.slice(0, 1)}
-              </AvatarFallback>
-            </Avatar>
-            {store.displayName !== store.name && (
-              <p className="text-lg font-medium text-foreground/75">
-                {store.displayName}
-              </p>
-            )}
-          </div>
-          <h1 className="mt-6 text-[clamp(1.875rem,4vw,2.75rem)] leading-tight font-bold tracking-tight text-balance">
-            About {store.name}
-          </h1>
-          {store.tagline && (
-            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-pretty text-foreground/80">
-              {store.tagline}
-            </p>
-          )}
-          {teacher.bio && (
-            <p className="mt-8 max-w-[68ch] text-[1.0625rem] leading-[1.75] whitespace-pre-line text-foreground/85">
-              {teacher.bio}
-            </p>
+      <PageHeader
+        title={`About ${store.name}`}
+        tone="test"
+        lede={store.tagline}
+      >
+        {store.displayName !== store.name && (
+          <p className="mt-4 text-lg font-medium">By {store.displayName}</p>
+        )}
+      </PageHeader>
+
+      <div
+        className={cn(
+          CONTAINER,
+          "grid gap-x-16 gap-y-12 pt-10 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_21rem]"
+        )}
+      >
+        <article className="flex flex-col gap-10">
+          {(store.avatarUrl || teacher.bio) && (
+            <div className="flex flex-col gap-6 sm:flex-row">
+              {store.avatarUrl && (
+                <Avatar className="size-24 sm:size-28">
+                  <AvatarImage src={store.avatarUrl} alt="" />
+                </Avatar>
+              )}
+              {teacher.bio && (
+                <p className="max-w-[64ch] text-lg leading-relaxed whitespace-pre-line">
+                  {teacher.bio}
+                </p>
+              )}
+            </div>
           )}
 
           {expertise.length > 0 && (
-            <section aria-labelledby="exams" className="mt-12">
-              <h2 id="exams" className="text-lg font-semibold">
+            <section aria-labelledby="exams">
+              <h2 id="exams" className="text-2xl font-bold tracking-[-0.01em]">
                 Exams and subjects
               </h2>
               <ul className="mt-4 flex flex-wrap gap-2">
                 {expertise.map((e) => (
                   <li
                     key={e}
-                    className="rounded-full border px-3.5 py-1.5 text-[0.9375rem]"
+                    className="rounded-md bg-accent px-3 py-1.5 text-base font-medium text-accent-foreground"
                   >
                     {e}
                   </li>
@@ -170,11 +182,15 @@ export default async function AboutPage() {
 
         <aside className="flex flex-col gap-6 self-start lg:sticky lg:top-24">
           {facts.length > 0 && (
-            <dl className="flex flex-col divide-y rounded-2xl border">
+            <dl className="flex flex-col divide-y rounded-lg border">
               {facts.map((f) => (
                 <div key={f.label} className="flex flex-col gap-0.5 px-5 py-4">
-                  <dt className="text-sm text-foreground/70">{f.label}</dt>
-                  <dd className="font-semibold">{f.value}</dd>
+                  <dt className="text-[0.9375rem] text-muted-foreground">
+                    {f.label}
+                  </dt>
+                  <dd className="text-lg leading-snug font-semibold">
+                    {f.value}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -182,9 +198,9 @@ export default async function AboutPage() {
 
           <section
             aria-labelledby="contact"
-            className="flex flex-col gap-4 rounded-2xl border bg-tint p-5"
+            className="flex flex-col gap-4 rounded-lg border p-5"
           >
-            <h2 id="contact" className="text-lg font-semibold">
+            <h2 id="contact" className="text-2xl font-bold tracking-[-0.01em]">
               Get in touch
             </h2>
             {contact.length > 0 ? (
@@ -203,7 +219,7 @@ export default async function AboutPage() {
                         aria-hidden
                       />
                       <span className="flex min-w-0 flex-col">
-                        <span className="text-sm text-foreground/70">
+                        <span className="text-[0.9375rem] text-muted-foreground">
                           {label}
                         </span>
                         <span className="font-medium break-words group-hover:underline">
@@ -215,7 +231,7 @@ export default async function AboutPage() {
                 ))}
               </ul>
             ) : (
-              <p className="text-[0.9375rem] text-foreground/80">
+              <p className="text-base leading-normal">
                 For questions about a test or course, sign in and open it from
                 your dashboard.
                 {policies.refunds && (
@@ -235,7 +251,7 @@ export default async function AboutPage() {
             )}
             {socials.length > 0 && (
               <div className="flex flex-col gap-2 border-t border-border pt-4">
-                <h3 className="text-sm font-semibold">Follow</h3>
+                <h3 className="text-base font-semibold">Follow</h3>
                 <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
                   {socials.map((s) => (
                     <li key={s.key}>
@@ -243,7 +259,7 @@ export default async function AboutPage() {
                         href={s.url.toString()}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="rounded-sm text-[0.9375rem] font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+                        className="rounded-sm text-base font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
                       >
                         {s.label}
                       </a>
@@ -255,6 +271,6 @@ export default async function AboutPage() {
           </section>
         </aside>
       </div>
-    </div>
+    </>
   )
 }

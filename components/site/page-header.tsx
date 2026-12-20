@@ -1,39 +1,32 @@
 import type { ReactNode } from "react"
-import { CONTAINER } from "./shell"
 import { cn } from "@/lib/utils"
+import { CONTAINER } from "./shell"
+import { TONES, type Tone } from "./tone"
 
 export function PageHeader({
   title,
-  icon,
+  tone,
   lede,
-  meta,
   children,
-  className,
 }: {
   title: string
-  icon?: ReactNode
+  tone: Tone
   lede?: string | null
-  meta?: string | null
   children?: ReactNode
-  className?: string
 }) {
   return (
-    <header className={cn(CONTAINER, "pt-8 pb-6 sm:pt-10", className)}>
-      <div className="flex items-center gap-3">
-        {icon}
-        <h1 className="text-[clamp(1.625rem,3.2vw,2.25rem)] leading-tight font-bold tracking-tight text-balance">
+    <header className={cn("bg-(--band)", TONES[tone].band)}>
+      <div className={cn(CONTAINER, "py-7 sm:py-9")}>
+        <h1 className="text-[clamp(2rem,5vw,3.25rem)] leading-[1.05] font-bold tracking-[-0.02em] text-balance">
           {title}
         </h1>
+        {lede && (
+          <p className="mt-3 max-w-2xl text-lg leading-normal text-pretty sm:text-xl">
+            {lede}
+          </p>
+        )}
+        {children}
       </div>
-      {lede && (
-        <p className="mt-2 max-w-2xl text-base leading-relaxed text-pretty text-foreground/80 sm:text-lg">
-          {lede}
-        </p>
-      )}
-      {meta && (
-        <p className="mt-2 text-sm font-medium text-foreground/70">{meta}</p>
-      )}
-      {children}
     </header>
   )
 }

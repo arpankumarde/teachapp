@@ -111,7 +111,7 @@ export function PageTitle({
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3">
-      <h1 className="me-auto font-display text-2xl font-semibold sm:text-3xl">
+      <h1 className="me-auto text-[clamp(1.625rem,3.4vw,2.25rem)] leading-tight font-bold tracking-[-0.02em] text-balance">
         {children}
       </h1>
       {actions}
@@ -276,7 +276,7 @@ export function Table<T>({
         {rows.map((r) => (
           <TableRow key={rowKey(r)}>
             {columns.map((c) => (
-              <TableCell key={c.label} className="align-top whitespace-normal">
+              <TableCell key={c.label} className="whitespace-normal">
                 {c.render(r)}
               </TableCell>
             ))}
@@ -297,7 +297,10 @@ export function LinkButton({
   return (
     <Link
       href={href}
-      className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+      className={cn(
+        buttonVariants({ variant: "outline", size: "sm" }),
+        "no-underline!"
+      )}
     >
       {children}
     </Link>

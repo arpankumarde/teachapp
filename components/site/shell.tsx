@@ -31,13 +31,13 @@ export function BrandMark({
         className
       )}
     >
-      <Avatar className="size-9">
+      <Avatar className="size-9 bg-background">
         {brand.avatarUrl && <AvatarImage src={brand.avatarUrl} alt="" />}
-        <AvatarFallback className="bg-primary font-display text-primary-foreground">
+        <AvatarFallback className="bg-primary font-semibold text-primary-foreground">
           {brand.name.slice(0, 1)}
         </AvatarFallback>
       </Avatar>
-      <span className="truncate text-lg leading-none font-bold tracking-tight">
+      <span className="truncate text-xl leading-normal font-bold">
         {brand.name}
       </span>
     </Link>
@@ -59,7 +59,7 @@ export function SiteHeader({
         <BrandMark brand={brand} className="me-auto lg:me-0" />
         <NavLinks
           items={nav}
-          className="hidden flex-1 lg:flex"
+          className="hidden flex-1 self-stretch lg:flex"
           aria-label="Store"
         />
         <div className="flex shrink-0 items-center gap-1">
@@ -71,7 +71,7 @@ export function SiteHeader({
               >
                 My dashboard
               </Link>
-              <form action={logout}>
+              <form action={logout} className="max-sm:hidden">
                 <Button type="submit" variant="outline" size="sm">
                   Sign out
                 </Button>
@@ -91,7 +91,10 @@ export function SiteHeader({
         <div className="border-t lg:hidden">
           <NavLinks
             items={nav}
-            className={cn(CONTAINER, "overflow-x-auto py-1.5")}
+            className={cn(
+              CONTAINER,
+              "h-11 [scrollbar-width:none] overflow-x-auto"
+            )}
             aria-label="Store"
           />
         </div>
@@ -103,13 +106,13 @@ export function SiteHeader({
 function FooterColumn({ title, links }: { title: string; links: NavItem[] }) {
   if (!links.length) return null
   return (
-    <nav aria-label={title} className="flex flex-col gap-2.5 text-sm">
-      <h2 className="font-semibold text-foreground">{title}</h2>
+    <nav aria-label={title} className="flex flex-col gap-2.5 text-[0.9375rem]">
+      <h2 className="font-semibold">{title}</h2>
       {links.map((l) => (
         <Link
           key={l.href}
           href={l.href}
-          className="w-fit rounded-sm text-foreground/80 outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+          className="w-fit rounded-sm text-footer-muted outline-none hover:text-background hover:underline focus-visible:ring-3 focus-visible:ring-footer-muted"
         >
           {l.label}
         </Link>
@@ -137,17 +140,20 @@ export function SiteFooter({
   ]
 
   return (
-    <footer className="border-t bg-tint">
+    <footer className="bg-foreground text-background">
       <div
         className={cn(
           CONTAINER,
-          "grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]"
+          "grid grid-cols-2 gap-x-6 gap-y-9 py-10 sm:py-12 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]"
         )}
       >
-        <div className="flex max-w-sm flex-col gap-3">
-          <BrandMark brand={brand} />
+        <div className="col-span-2 flex max-w-sm flex-col gap-3 lg:col-span-1">
+          <BrandMark
+            brand={brand}
+            className="[&_[data-slot=avatar]]:ring-2 [&_[data-slot=avatar]]:ring-background"
+          />
           {brand.tagline && (
-            <p className="text-sm leading-relaxed text-foreground/75">
+            <p className="text-[0.9375rem] leading-normal text-footer-muted">
               {brand.tagline}
             </p>
           )}
@@ -156,11 +162,11 @@ export function SiteFooter({
         <FooterColumn title="Your account" links={account} />
         <FooterColumn title="Policies" links={policies} />
       </div>
-      <div className="border-t">
+      <div className="border-t border-footer-line">
         <div
           className={cn(
             CONTAINER,
-            "flex flex-col gap-1 py-4 text-sm text-foreground/70 sm:flex-row sm:justify-between"
+            "flex flex-col gap-1 py-4 text-sm text-footer-muted sm:flex-row sm:justify-between"
           )}
         >
           <p>Payments and invoices by {PLATFORM_COMPANY}.</p>

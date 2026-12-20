@@ -9,6 +9,7 @@ import {
   Section,
   date,
 } from "@/components/dash"
+import { LetterBubble } from "@/components/site/letter-bubble"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/card"
 import { qs, studentApi } from "@/lib/client"
 import { cn } from "@/lib/utils"
+import { FactGrid } from "../../_components/facts"
 import { Html } from "../../_components/html"
 import { clock, kindOf, LETTERS } from "../../_lib/portal"
 import { useStudentLoad } from "../../_lib/student"
@@ -63,7 +65,10 @@ type Results = {
 function Status({ r }: { r: ResultItem }) {
   if (r.isCorrect === null)
     return <Badge variant="outline">Not attempted</Badge>
-  if (r.isCorrect) return <Badge>Correct</Badge>
+  if (r.isCorrect)
+    return (
+      <Badge className="bg-paper-notes text-paper-notes-ink">Correct</Badge>
+    )
   return <Badge variant="destructive">Wrong</Badge>
 }
 
@@ -88,14 +93,29 @@ function Options({ r }: { r: ResultItem }) {
         <div
           key={l}
           className={cn(
-            "flex flex-wrap items-start gap-2 rounded-xl border p-3",
-            correct.has(l) && "border-primary bg-muted"
+            "flex flex-wrap items-center gap-3 rounded-lg border p-2.5",
+            correct.has(l)
+              ? "border-paper-notes-ink bg-paper-notes"
+              : chosen.has(l) && "border-destructive"
           )}
         >
-          <span className="font-medium">{l}.</span>
+          <LetterBubble letter={l} filled={chosen.has(l)} />
+          <span className="sr-only">{l}.</span>
           <Html html={r[`option${l}`]} className="flex-1" />
-          {correct.has(l) && <Badge>Correct answer</Badge>}
-          {chosen.has(l) && <Badge variant="secondary">Your answer</Badge>}
+          {(correct.has(l) || chosen.has(l)) && (
+            <span
+              className={cn(
+                "text-sm font-semibold",
+                correct.has(l) ? "text-paper-notes-ink" : "text-destructive"
+              )}
+            >
+              {correct.has(l)
+                ? chosen.has(l)
+                  ? "Your answer, correct"
+                  : "Correct answer"
+                : "Your answer"}
+            </span>
+          )}
         </div>
       ))}
     </div>
@@ -122,7 +142,7 @@ function Answer({ r }: { r: ResultItem }) {
     return (
       <div className="flex flex-col gap-2 text-sm">
         {Object.keys(correct).map((left) => (
-          <div key={left} className="grid gap-1 rounded-xl border p-3">
+          <div key={left} className="grid gap-1 rounded-lg border p-3">
             <Html html={left} />
             <span>
               Your match:{" "}
@@ -182,17 +202,22 @@ export default function ResultsPage() {
       </PageTitle>
 
       <Section title="Summary">
-        <div className="grid gap-2 text-sm sm:grid-cols-3">
-          <span className="text-lg font-semibold">
-            Score {data.score} / {data.maxPossibleMarks}
-          </span>
-          <span>
-            Correct {data.correctAnswers} of {data.totalQuestions}
-          </span>
-          <span>Attempted {attempted}</span>
-          <span>Time taken {clock(data.timeTaken)}</span>
-          <span>Submitted {date(data.completedAt)}</span>
-        </div>
+        <FactGrid
+          tone="test"
+          rows={[
+            {
+              label: "Score",
+              value: `${data.score} of ${data.maxPossibleMarks}`,
+            },
+            {
+              label: "Correct",
+              value: `${data.correctAnswers} of ${data.totalQuestions}`,
+            },
+            { label: "Attempted", value: attempted },
+            { label: "Time taken", value: clock(data.timeTaken) },
+            { label: "Submitted", value: date(data.completedAt) },
+          ]}
+        />
       </Section>
 
       {data.results.map((r, i) => (
@@ -206,15 +231,15 @@ export default function ResultsPage() {
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
             {r.paragraphText && (
-              <div className="rounded-xl bg-muted p-3">
+              <div className="rounded-lg bg-muted p-3">
                 <Html html={r.paragraphText} />
               </div>
             )}
             <Html html={r.questionText} />
             <Answer r={r} />
             {r.explanation && (
-              <div className="flex flex-col gap-1 rounded-xl border p-3">
-                <span className="text-sm font-medium">Explanation</span>
+              <div className="flex flex-col gap-1 rounded-lg border p-3">
+                <span className="text-base font-semibold">Explanation</span>
                 <Html html={r.explanation} />
               </div>
             )}

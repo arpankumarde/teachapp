@@ -133,7 +133,7 @@ function SignInSteps({
             >
               <InputOTPGroup>
                 {Array.from({ length }, (_, i) => (
-                  <InputOTPSlot key={i} index={i} />
+                  <InputOTPSlot key={i} index={i} className="size-12 text-lg" />
                 ))}
               </InputOTPGroup>
             </InputOTP>
@@ -151,7 +151,12 @@ function SignInSteps({
             </FieldDescription>
           </Field>
           <FormError message={verified.error} />
-          <Button type="submit" disabled={verifying || otp.length !== length}>
+          <Button
+            type="submit"
+            size="lg"
+            className="h-12 text-base"
+            disabled={verifying || otp.length !== length}
+          >
             {verifying ? "Checking..." : "Sign in"}
           </Button>
         </FieldGroup>
@@ -163,7 +168,7 @@ function SignInSteps({
     <form action={sendAction}>
       <FieldGroup>
         <Tabs value={method} onValueChange={(v) => setMethod(v as OtpMethod)}>
-          <TabsList className="w-full">
+          <TabsList className="w-full group-data-horizontal/tabs:h-11">
             <TabsTrigger value="mobile">Mobile</TabsTrigger>
             <TabsTrigger value="email">Email</TabsTrigger>
           </TabsList>
@@ -176,6 +181,7 @@ function SignInSteps({
           <Input
             key={method}
             id="identifier"
+            className="h-12 px-3.5 text-lg md:text-lg"
             name="identifier"
             type={method === "mobile" ? "tel" : "email"}
             inputMode={method === "mobile" ? "numeric" : "email"}
@@ -186,7 +192,12 @@ function SignInSteps({
         </Field>
         {captcha && <div ref={widget} />}
         <FormError message={sent.error} />
-        <Button type="submit" disabled={sending}>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-12 text-base"
+          disabled={sending}
+        >
           {sending ? "Sending..." : "Send code"}
         </Button>
       </FieldGroup>

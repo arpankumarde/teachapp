@@ -16,14 +16,15 @@ import { BuyButton } from "@/components/buy-button"
 import { JsonLd } from "@/components/site/json-ld"
 import {
   Cover,
-  FactList,
+  FactTable,
   imageOf,
   Price,
   ProductCard,
 } from "@/components/site/product"
 import { ReviewsSection } from "@/components/site/reviews"
-import { SectionIcon } from "@/components/site/section-icon"
+import { SectionBadge, SectionIcon } from "@/components/site/section-icon"
 import { CONTAINER } from "@/components/site/shell"
+import { TONES } from "@/components/site/tone"
 import {
   descriptionOf,
   effectivePrice,
@@ -77,11 +78,11 @@ export async function generateMetadata({
 }
 
 const PROSE =
-  "text-base leading-[1.7] text-foreground/85 [&_h1]:mt-6 [&_h1]:mb-2 [&_h1]:text-lg [&_h1]:font-semibold [&_h1]:text-foreground [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:font-semibold [&_h3]:text-foreground [&_li]:mb-1 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:mb-3 [&_strong]:text-foreground [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:ps-5 [&>:first-child]:mt-0 [&>:last-child]:mb-0"
+  "text-[1.0625rem] leading-relaxed [&_h1]:mt-6 [&_h1]:mb-2 [&_h1]:text-lg [&_h1]:font-semibold [&_h1]:text-foreground [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:font-semibold [&_h3]:text-foreground [&_li]:mb-1 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:mb-3 [&_strong]:text-foreground [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:ps-5 [&>:first-child]:mt-0 [&>:last-child]:mb-0"
 
 function Heading({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h2 id={id} className="text-xl font-bold tracking-tight">
+    <h2 id={id} className="text-2xl font-bold tracking-[-0.01em]">
       {children}
     </h2>
   )
@@ -150,7 +151,7 @@ export default async function ItemPage({
   ]
 
   return (
-    <div className={cn(CONTAINER, "pt-6 pb-28 sm:pt-8 lg:pb-4")}>
+    <div className={cn(CONTAINER, "pb-28 lg:pb-4")}>
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -178,50 +179,50 @@ export default async function ItemPage({
             : {}),
         }}
       />
-      <Link
-        href={`/${section.path}`}
-        className="inline-flex items-center gap-1 rounded-md text-sm font-medium text-foreground/75 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
-      >
-        <ChevronLeft className="size-4" aria-hidden />
-        All {section.label.toLowerCase()}
-      </Link>
-
-      <div className="mt-5 grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_23rem]">
-        <header className="flex flex-col gap-4">
-          <p className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-tint px-2.5 py-1 font-semibold text-primary">
-              <SectionIcon kind={kind} className="size-4" />
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_23rem]">
+        <header
+          className={cn(
+            "flex flex-col gap-4 full-bleed pt-5 pb-8 sm:pt-7 sm:pb-10",
+            TONES[kind].band
+          )}
+        >
+          <Link
+            href={`/${section.path}`}
+            className="inline-flex w-fit items-center gap-1 rounded-sm text-base font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+          >
+            <ChevronLeft className="size-4" aria-hidden />
+            All {section.label.toLowerCase()}
+          </Link>
+          <p
+            className={cn(
+              "mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-base font-semibold",
+              TONES[kind].ink
+            )}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <SectionIcon kind={kind} />
               {noun.charAt(0).toUpperCase() + noun.slice(1)}
             </span>
-            {item.examName && (
-              <span className="rounded-full border px-2.5 py-1 font-medium text-foreground/80">
-                {item.examName}
-              </span>
-            )}
+            {item.examName && <span>{item.examName}</span>}
           </p>
-          <h1 className="text-[clamp(1.5rem,3vw,2.125rem)] leading-tight font-bold tracking-tight text-balance">
+          <h1 className="text-[clamp(1.75rem,3.8vw,2.75rem)] leading-[1.08] font-bold tracking-[-0.02em] text-balance">
             {item.title}
           </h1>
           {showSummary && (
-            <p className="max-w-[68ch] text-[1.0625rem] leading-relaxed text-pretty text-foreground/80">
+            <p className="max-w-[68ch] text-lg leading-normal text-pretty">
               {plainText(summary)}
             </p>
           )}
-          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-foreground/80">
+          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base font-medium">
             {rating && (
               <li>
                 <a
                   href="#reviews-section"
                   className="flex items-center gap-1.5 rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
                 >
-                  <Star
-                    className="size-4 fill-amber-500 text-amber-600"
-                    aria-hidden
-                  />
-                  <span className="font-semibold text-foreground">
-                    {rating.value}
-                  </span>
-                  <span className="text-muted-foreground">
+                  <Star className="size-4 fill-star text-star" aria-hidden />
+                  <span className="font-bold">{rating.value}</span>
+                  <span>
                     ({rating.count} {rating.count === 1 ? "rating" : "ratings"})
                   </span>
                 </a>
@@ -229,48 +230,44 @@ export default async function ItemPage({
             )}
             {learners >= 10 && (
               <li className="flex items-center gap-1.5">
-                <Users className="size-4 text-primary" aria-hidden />
+                <Users className="size-4" aria-hidden />
                 {learners.toLocaleString("en-IN")} enrolled
               </li>
             )}
             {languages.length > 0 && (
               <li className="flex items-center gap-1.5">
-                <Languages className="size-4 text-primary" aria-hidden />
+                <Languages className="size-4" aria-hidden />
                 {languages.join(", ")}
               </li>
             )}
           </ul>
-          {facts.length > 0 && (
-            <FactList
-              facts={facts}
-              className="gap-x-2 gap-y-2 text-sm font-medium text-foreground/85 [&_svg]:size-4 [&_svg]:text-primary [&>li]:gap-1.5 [&>li]:rounded-lg [&>li]:border [&>li]:bg-card [&>li]:px-3 [&>li]:py-1.5"
-            />
-          )}
+          <FactTable
+            facts={facts}
+            kind={kind}
+            className="w-fit max-w-full divide-border bg-background [&_span:first-child]:text-2xl [&_span:last-child]:text-sm [&>li]:px-4 [&>li]:py-2.5 sm:[&>li]:min-w-28"
+          />
         </header>
 
         <aside
           id="buy"
-          className="scroll-mt-24 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+          className="relative z-10 scroll-mt-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-7"
         >
-          <div className="overflow-hidden rounded-2xl border bg-card lg:sticky lg:top-24">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-card lg:sticky lg:top-20">
             <Cover item={item} kind={kind} className="border-b" />
             <div className="flex flex-col gap-4 p-5">
               <div className="flex flex-col gap-1">
                 <Price item={item} size="lg" />
                 {saved > 0 && (
-                  <p className="text-sm font-medium text-saving-foreground">
+                  <p className="text-base font-medium text-saving-foreground">
                     You save {rupees(saved)}
                   </p>
                 )}
               </div>
               {sample > 0 && (
-                <p className="flex items-start gap-2 rounded-lg bg-tint px-3 py-2.5 text-sm text-foreground/85">
-                  <Gift
-                    className="mt-0.5 size-4 shrink-0 text-primary"
-                    aria-hidden
-                  />
+                <p className="flex items-start gap-2 rounded-md bg-paper-free px-3 py-2.5 text-[0.9375rem] leading-snug text-paper-free-ink">
+                  <Gift className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <span>
-                    <span className="font-semibold text-foreground">
+                    <span className="font-bold">
                       {sample} {sample === 1 ? "test is" : "tests are"} free
                     </span>{" "}
                     to try before you buy.
@@ -278,7 +275,7 @@ export default async function ItemPage({
                 </p>
               )}
               {purchase.length > 0 && (
-                <dl className="flex flex-col gap-2 text-sm">
+                <dl className="flex flex-col gap-2 text-[0.9375rem]">
                   {purchase.map((p) => (
                     <div key={p.label} className="flex justify-between gap-4">
                       <dt className="text-muted-foreground">{p.label}</dt>
@@ -291,18 +288,18 @@ export default async function ItemPage({
               {best && (
                 <Link
                   href={`/bundle/${encodeURIComponent(best.bundle.slug)}`}
-                  className="group flex flex-col gap-1 rounded-xl border border-primary/30 bg-tint p-3.5 outline-none hover:border-primary focus-visible:ring-3 focus-visible:ring-ring/40"
+                  className="group flex flex-col gap-1 rounded-md bg-paper-bundle p-3.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/40"
                 >
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-primary">
+                  <span className="flex items-center gap-1.5 text-[0.9375rem] font-bold text-paper-bundle-ink">
                     <Package className="size-4" aria-hidden />
                     {best.saving > 0
                       ? `Save ${best.saving}% with a bundle`
                       : "Also in a bundle"}
                   </span>
-                  <span className="line-clamp-2 text-sm leading-snug font-medium group-hover:underline">
+                  <span className="line-clamp-2 text-[0.9375rem] leading-snug font-medium group-hover:underline">
                     {best.bundle.title}
                   </span>
-                  <span className="text-sm text-foreground/75">
+                  <span className="text-[0.9375rem]">
                     {best.count} items for{" "}
                     <span className="font-semibold text-foreground">
                       {rupees(effectivePrice(best.bundle))}
@@ -316,7 +313,7 @@ export default async function ItemPage({
                   </span>
                 </Link>
               )}
-              <ul className="flex flex-col gap-2.5 border-t pt-4 text-sm text-muted-foreground">
+              <ul className="flex flex-col gap-2.5 border-t pt-4 text-[0.9375rem] leading-snug text-muted-foreground">
                 <li className="flex gap-2.5">
                   <Zap
                     className="mt-0.5 size-4 shrink-0 text-primary"
@@ -344,10 +341,10 @@ export default async function ItemPage({
           {details.learn.length > 0 && (
             <section
               aria-labelledby="learn"
-              className="rounded-2xl border bg-card p-5 sm:p-6"
+              className="rounded-lg border bg-card p-5 sm:p-6"
             >
               <Heading id="learn">What you will learn</Heading>
-              <ul className="mt-4 grid gap-x-8 gap-y-3 text-[0.9375rem] leading-snug md:grid-cols-2">
+              <ul className="mt-4 grid gap-x-8 gap-y-3 text-base leading-snug md:grid-cols-2">
                 {details.learn.map((point) => (
                   <li key={point} className="flex gap-2.5">
                     <Check
@@ -364,7 +361,7 @@ export default async function ItemPage({
           {offers.length > 0 && (
             <section aria-labelledby="bundles">
               <Heading id="bundles">Get it in a bundle and save</Heading>
-              <p className="mt-1 text-sm text-foreground/75">
+              <p className="mt-1 text-base text-muted-foreground">
                 This {noun} is part of{" "}
                 {offers.length === 1 ? "a bundle" : `${offers.length} bundles`}{" "}
                 from {store.name}.
@@ -414,7 +411,7 @@ export default async function ItemPage({
           {details.requirements.length > 0 && (
             <section aria-labelledby="requirements">
               <Heading id="requirements">Before you start</Heading>
-              <ul className="mt-4 flex max-w-[70ch] list-disc flex-col gap-1.5 ps-5 text-[0.9375rem] text-foreground/85">
+              <ul className="mt-4 flex max-w-[70ch] list-disc flex-col gap-1.5 ps-5 text-base">
                 {details.requirements.map((r) => (
                   <li key={r}>{r}</li>
                 ))}
@@ -445,11 +442,11 @@ export default async function ItemPage({
         >
           <h2
             id="similar"
-            className="border-b pb-2.5 text-xl font-bold tracking-tight"
+            className="text-2xl font-bold tracking-[-0.01em] sm:text-[1.75rem]"
           >
             You may also like
           </h2>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
             {similar.map((p) => (
               <ProductCard
                 key={`${p.kind}-${p.item.id}`}
@@ -468,7 +465,7 @@ export default async function ItemPage({
           </div>
           <a
             href="#buy"
-            className="inline-flex h-11 shrink-0 items-center rounded-full bg-primary px-6 text-[0.9375rem] font-semibold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/40"
+            className="inline-flex h-11 shrink-0 items-center rounded-lg bg-primary px-6 text-base font-semibold text-primary-foreground outline-none hover:bg-primary-hover focus-visible:ring-3 focus-visible:ring-ring/40"
           >
             {cta}
           </a>
@@ -500,11 +497,11 @@ function ContentList({
     />
   )
   return (
-    <div className="mt-4 overflow-hidden rounded-2xl border">
+    <div className="mt-4 overflow-hidden rounded-lg border">
       <ol className="divide-y">{first.map(render)}</ol>
       {rest.length > 0 && (
         <details className="group border-t">
-          <summary className="flex cursor-pointer list-none items-center justify-center gap-1 px-4 py-3 text-sm font-semibold text-primary outline-none group-open:hidden hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-center gap-1 px-4 py-3 text-base font-semibold text-primary outline-none group-open:hidden hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/40 [&::-webkit-details-marker]:hidden">
             Show all {rows.length}
           </summary>
           <ol className="divide-y" start={FIRST_ROWS + 1}>
@@ -528,31 +525,29 @@ function ContentItem({
   const body = (
     <>
       {n !== null ? (
-        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-tint text-xs font-semibold text-primary tabular-nums">
+        <span className="flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-input px-1 text-sm font-semibold tabular-nums">
           {n}
         </span>
       ) : row.kind ? (
-        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-tint text-primary">
-          <SectionIcon kind={row.kind} className="size-4" />
-        </span>
+        <SectionBadge kind={row.kind} className="size-8" />
       ) : null}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span
           className={cn(
-            "text-[0.9375rem] leading-snug font-medium",
+            "text-[1.0625rem] leading-snug font-medium",
             href && "group-hover:text-primary group-hover:underline"
           )}
         >
           {row.title}
         </span>
         {row.meta.length > 0 && (
-          <span className="text-[0.8125rem] text-muted-foreground">
+          <span className="text-sm text-muted-foreground">
             {row.meta.join(", ")}
           </span>
         )}
       </span>
       {row.free && (
-        <span className="mt-0.5 shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+        <span className="mt-0.5 shrink-0 rounded-md bg-paper-free px-2 py-0.5 text-sm font-semibold text-paper-free-ink">
           Free
         </span>
       )}
@@ -580,12 +575,12 @@ function BundleOfferCard({ offer }: { offer: BundleOffer }) {
   return (
     <Link
       href={`/bundle/${encodeURIComponent(bundle.slug)}`}
-      className="group flex gap-4 rounded-2xl border bg-card p-3 outline-none hover:border-primary/40 focus-visible:ring-3 focus-visible:ring-ring/40 sm:p-4"
+      className="group flex gap-4 rounded-2xl bg-card p-3 shadow-card transition-shadow outline-none hover:shadow-card-hover focus-visible:ring-3 focus-visible:ring-ring sm:p-4"
     >
       <Cover
         item={bundle}
         kind="bundle"
-        className="w-28 shrink-0 rounded-lg sm:w-44"
+        className="w-28 shrink-0 self-start rounded-md sm:w-44"
       />
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="line-clamp-2 leading-snug font-semibold group-hover:text-primary">

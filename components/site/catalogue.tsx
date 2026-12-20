@@ -3,18 +3,20 @@
 import { Search, X } from "lucide-react"
 import Link from "next/link"
 import { useId, useMemo, useState } from "react"
-import type { Shelf } from "@/lib/catalog"
 import {
   effectivePrice,
   freeSampleOf,
   learnersOf,
+  OTHER_EXAMS,
   ratingOf,
   subjectsOf,
   type Item,
+  type Shelf,
 } from "@/lib/product"
 import { cn } from "@/lib/utils"
+import { Bubble } from "./bubbles"
 import { ProductCard } from "./product"
-import { SectionIcon } from "./section-icon"
+import { SectionBadge } from "./section-icon"
 
 const SORTS = {
   recommended: "Recommended",
@@ -71,12 +73,22 @@ function matches(item: Item, query: string) {
 export function Catalogue({
   shelves,
   sortable = false,
+  initialExam = null,
 }: {
   shelves: Shelf[]
   sortable?: boolean
+  // From the address, so the home page can link straight to one exam.
+  initialExam?: string | null
 }) {
   const [query, setQuery] = useState("")
-  const [exam, setExam] = useState<string | null>(null)
+  const [exam, setExam] = useState<string | null>(() => {
+    const names = new Set(
+      shelves.flatMap((s) => s.items.map((i) => i.examName || OTHER_EXAMS))
+    )
+    return initialExam && names.size > 1 && names.has(initialExam)
+      ? initialExam
+      : null
+  })
   const [language, setLanguage] = useState<string | null>(null)
   const [tryFree, setTryFree] = useState(false)
   const [sort, setSort] = useState<Sort>("recommended")
@@ -84,7 +96,13 @@ export function Catalogue({
   const searchId = useId()
 
   const all = useMemo(() => shelves.flatMap((s) => s.items), [shelves])
-  const exams = useMemo(() => countBy(all, (i) => i.examName), [all])
+  const exams = useMemo(
+    () =>
+      countBy(all, (i) => i.examName || OTHER_EXAMS).sort(
+        ([a], [b]) => Number(a === OTHER_EXAMS) - Number(b === OTHER_EXAMS)
+      ),
+    [all]
+  )
   const languages = useMemo(() => countBy(all, (i) => i.language), [all])
   const canTryFree = useMemo(
     () =>
@@ -96,7 +114,7 @@ export function Catalogue({
   const q = query.trim()
   const keep = (i: Item) =>
     (!q || matches(i, q)) &&
-    (!exam || i.examName === exam) &&
+    (!exam || (i.examName || OTHER_EXAMS) === exam) &&
     (!language || i.language === language) &&
     (!tryFree || effectivePrice(i) === 0 || freeSampleOf(i) > 0)
 
@@ -119,7 +137,7 @@ export function Catalogue({
   return (
     <div className="flex flex-col gap-8">
       {(controls || exams.length > 1) && (
-        <div className="flex flex-col gap-4 rounded-2xl border bg-card p-4 sm:p-5">
+        <div className="flex flex-col gap-4 border-b pb-6">
           {controls && (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="relative flex-1">
@@ -136,18 +154,18 @@ export function Catalogue({
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search by title, exam or subject"
-                  className="h-11 w-full rounded-lg border border-input bg-background ps-9 pe-3 text-[0.9375rem] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
+                  className="h-11 w-full rounded-lg border border-input bg-background ps-9 pe-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
                 />
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <label htmlFor={sortId} className="text-sm font-medium">
+                <label htmlFor={sortId} className="text-base font-semibold">
                   Sort
                 </label>
                 <select
                   id={sortId}
                   value={sort}
                   onChange={(e) => setSort(e.target.value as Sort)}
-                  className="h-11 flex-1 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:flex-none"
+                  className="h-11 flex-1 rounded-lg border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 sm:flex-none"
                 >
                   {Object.entries(SORTS).map(([value, label]) => (
                     <option key={value} value={value}>
@@ -212,10 +230,10 @@ export function Catalogue({
 
       {(controls || filtered) && (
         <div
-          className="-mt-2 flex items-center gap-3 text-sm"
+          className="-mt-3 flex items-center gap-3 text-base"
           aria-live="polite"
         >
-          <span className="font-medium text-foreground/80">
+          <span className="font-medium">
             {filtered
               ? `Showing ${shown} of ${total}`
               : `${total} ${total === 1 ? "product" : "products"}`}
@@ -234,15 +252,15 @@ export function Catalogue({
       )}
 
       {shown === 0 ? (
-        <div className="rounded-2xl border bg-tint px-6 py-12 text-center">
+        <div className="rounded-lg bg-tint px-6 py-12 text-center">
           <p className="text-lg font-semibold">Nothing matches these filters</p>
-          <p className="mt-1 text-foreground/75">
+          <p className="mt-1 text-muted-foreground">
             Try another search, or clear the filters to see everything.
           </p>
           <button
             type="button"
             onClick={reset}
-            className="mt-5 inline-flex h-10 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/40"
+            className="mt-5 inline-flex h-11 items-center rounded-lg bg-primary px-5 text-base font-semibold text-primary-foreground outline-none hover:bg-primary-hover focus-visible:ring-3 focus-visible:ring-ring/40"
           >
             Clear filters
           </button>
@@ -256,20 +274,20 @@ export function Catalogue({
             className="flex flex-col gap-4"
           >
             {!single && (
-              <div className="flex items-center gap-2.5 border-b pb-3">
-                <SectionIcon kind={s.kind} className="text-primary" />
+              <div className="flex items-center gap-3">
+                <SectionBadge kind={s.kind} />
                 <h2
                   id={`shelf-${s.kind}`}
-                  className="text-xl font-bold tracking-tight sm:text-2xl"
+                  className="text-2xl font-bold tracking-[-0.01em] sm:text-[1.75rem]"
                 >
                   {s.label}
                 </h2>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-lg text-muted-foreground tabular-nums">
                   {s.items.length}
                 </span>
                 <Link
                   href={`/${s.path}`}
-                  className="ms-auto rounded-sm text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+                  className="ms-auto rounded-sm text-base font-semibold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
                 >
                   All {s.label.toLowerCase()}
                 </Link>
@@ -291,7 +309,7 @@ export function ProductGrid({
   kind: Shelf["kind"]
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
       {items.map((item) => (
         <ProductCard key={item.id} item={item} kind={kind} />
       ))}
@@ -309,13 +327,13 @@ function FilterRow({
   const id = useId()
   return (
     <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-      <span id={id} className="shrink-0 text-sm font-semibold sm:w-20">
+      <span id={id} className="shrink-0 text-base font-semibold sm:w-20">
         {label}
       </span>
       <div
         role="group"
         aria-labelledby={id}
-        className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] max-sm:-my-1 max-sm:py-1 sm:flex-wrap"
+        className="flex min-w-0 [scrollbar-width:none] gap-2 overflow-x-auto max-sm:-my-1 max-sm:py-1 sm:flex-wrap"
       >
         {children}
       </div>
@@ -340,20 +358,16 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+        "inline-flex h-10 shrink-0 items-center gap-2 rounded-full border ps-2.5 pe-3.5 text-[0.9375rem] font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
         active
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-input bg-background text-foreground hover:border-primary/60 hover:bg-accent"
+          ? "border-primary bg-accent text-accent-foreground"
+          : "bg-background hover:border-input"
       )}
     >
+      <Bubble filled={active} className="size-4" />
       {label}
       {count != null && (
-        <span
-          className={cn(
-            "text-xs tabular-nums",
-            active ? "text-primary-foreground/85" : "text-muted-foreground"
-          )}
-        >
+        <span className="text-sm text-muted-foreground tabular-nums">
           {count}
         </span>
       )}

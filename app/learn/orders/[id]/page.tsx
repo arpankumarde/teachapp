@@ -68,24 +68,36 @@ export default function OrderPage() {
       )}
 
       <Section title="Summary">
-        <div className="grid gap-2 text-sm sm:grid-cols-2">
-          <span>
-            Status:{" "}
-            <Badge variant={statusVariant(data.status)}>{data.status}</Badge>
-          </span>
-          <span>Date: {date(data.createdAt)}</span>
-          <span>Subtotal: {money(data.subtotal)}</span>
-          <span>
-            Discount: {money(data.discountAmount)}
-            {data.promoCode && ` (${data.promoCode})`}
-          </span>
-          <span className="font-semibold">
-            Total: {money(data.totalAmount)}
-          </span>
-          {data.paymentTransactionId && (
-            <span>Transaction: {data.paymentTransactionId}</span>
-          )}
-        </div>
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
+          {[
+            {
+              label: "Status",
+              value: (
+                <Badge
+                  variant={statusVariant(data.status)}
+                  className="capitalize"
+                >
+                  {data.status}
+                </Badge>
+              ),
+            },
+            { label: "Date", value: date(data.createdAt) },
+            { label: "Subtotal", value: money(data.subtotal) },
+            {
+              label: "Discount",
+              value: `${money(data.discountAmount)}${data.promoCode ? ` (${data.promoCode})` : ""}`,
+            },
+            { label: "Total", value: money(data.totalAmount) },
+            ...(data.paymentTransactionId
+              ? [{ label: "Transaction", value: data.paymentTransactionId }]
+              : []),
+          ].map((r) => (
+            <div key={r.label} className="min-w-0">
+              <dt className="text-sm text-muted-foreground">{r.label}</dt>
+              <dd className="text-base font-semibold break-words">{r.value}</dd>
+            </div>
+          ))}
+        </dl>
       </Section>
 
       <Section title="Items">

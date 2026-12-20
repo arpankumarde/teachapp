@@ -16,7 +16,7 @@ export function NavLinks({
   const pathname = usePathname()
   if (!items.length) return null
   return (
-    <nav className={cn("flex items-center gap-1", className)} {...props}>
+    <nav className={cn("flex items-stretch gap-5", className)} {...props}>
       {items.map((item) => {
         const current =
           pathname === item.href || pathname.startsWith(`${item.href}/`)
@@ -26,10 +26,10 @@ export function NavLinks({
             href={item.href}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "shrink-0 rounded-md px-3 py-2 text-[0.9375rem] font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+              "flex shrink-0 items-center border-y-[3px] border-transparent text-base font-medium whitespace-nowrap outline-none focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:ring-inset",
               current
-                ? "bg-accent text-accent-foreground"
-                : "text-foreground/80 hover:bg-muted hover:text-foreground"
+                ? "border-b-primary font-semibold text-primary"
+                : "hover:border-b-input"
             )}
           >
             {item.label}

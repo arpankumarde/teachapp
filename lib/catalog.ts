@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation"
 import { api, ApiError } from "./api"
 import { requireStore, type StoreContext } from "./store"
-import { effectivePrice, type Item, type Kind } from "./product"
+import { effectivePrice, type Item, type Kind, type Shelf } from "./product"
 
 export * from "./product"
 
@@ -20,7 +20,6 @@ export type Profile = {
     yearsOfExperience?: number | null
     websiteUrl?: string | null
     socialLinks?: Partial<Record<SocialNetwork, string>> | null
-    isVerified?: boolean
     joinedAt?: string | null
   }
   followerCount?: number
@@ -32,11 +31,7 @@ export type Profile = {
 }
 
 export type SocialNetwork =
-  | "youtube"
-  | "instagram"
-  | "facebook"
-  | "twitter"
-  | "linkedin"
+  "youtube" | "instagram" | "facebook" | "twitter" | "linkedin"
 
 export type Section = {
   kind: Kind
@@ -117,8 +112,6 @@ export function itemsOf(profile: Profile, kind: Kind): Item[] {
   return section ? ((profile[section.key] as Item[] | undefined) ?? []) : []
 }
 
-export type Shelf = { kind: Kind; label: string; path: string; items: Item[] }
-
 export function shelvesOf(profile: Profile): Shelf[] {
   return SECTIONS.map(({ kind, label, path }) => ({
     kind,
@@ -130,7 +123,10 @@ export function shelvesOf(profile: Profile): Shelf[] {
 
 export function freeShelvesOf(profile: Profile): Shelf[] {
   return shelvesOf(profile)
-    .map((s) => ({ ...s, items: s.items.filter((i) => effectivePrice(i) === 0) }))
+    .map((s) => ({
+      ...s,
+      items: s.items.filter((i) => effectivePrice(i) === 0),
+    }))
     .filter((s) => s.items.length > 0)
 }
 

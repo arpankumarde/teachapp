@@ -16,6 +16,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { qs, studentApi } from "@/lib/client"
+import { FactGrid } from "../../_components/facts"
 import { attemptHref, resultsHref } from "../../_lib/attempt"
 import { useGuard, useStudentLoad } from "../../_lib/student"
 
@@ -133,15 +134,24 @@ export default function LiveTestPage() {
           )}
           {d.hasAttempted && <Badge variant="secondary">Attempted</Badge>}
         </div>
-        <div className="grid gap-2 text-sm sm:grid-cols-2">
-          <span>Starts: {date(d.startTime)}</span>
-          <span>Ends: {date(d.endTime)}</span>
-          <span>Duration: {d.mockTestDetails.durationMinutes} minutes</span>
-          <span>Questions: {d.mockTestDetails.totalQuestions}</span>
-          {d.hasPrizes && <span>Prize pool: {money(d.totalPrizePool)}</span>}
-        </div>
+        <FactGrid
+          tone="live"
+          rows={[
+            { label: "Starts", value: date(d.startTime) },
+            { label: "Ends", value: date(d.endTime) },
+            {
+              label: "Duration",
+              value: `${d.mockTestDetails.durationMinutes} minutes`,
+            },
+            { label: "Questions", value: d.mockTestDetails.totalQuestions },
+            d.hasPrizes && {
+              label: "Prize pool",
+              value: money(d.totalPrizePool),
+            },
+          ]}
+        />
         {d.description && (
-          <p className="text-sm whitespace-pre-line">{d.description}</p>
+          <p className="text-base whitespace-pre-line">{d.description}</p>
         )}
 
         <ErrorText>{action.error}</ErrorText>

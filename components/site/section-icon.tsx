@@ -7,10 +7,10 @@ import {
   Timer,
   type LucideIcon,
 } from "lucide-react"
-import type { Kind } from "@/lib/product"
 import { cn } from "@/lib/utils"
+import { TONES, type Tone } from "./tone"
 
-const ICONS: Record<Kind | "free", LucideIcon> = {
+const ICONS: Record<Tone, LucideIcon> = {
   course: PlayCircle,
   test: ClipboardCheck,
   live: Timer,
@@ -23,7 +23,7 @@ export function SectionIcon({
   kind,
   className,
 }: {
-  kind: Kind | "free"
+  kind: Tone
   className?: string
 }) {
   const Icon = ICONS[kind]
@@ -34,17 +34,19 @@ export function SectionBadge({
   kind,
   className,
 }: {
-  kind: Kind | "free"
+  kind: Tone
   className?: string
 }) {
   return (
     <span
       className={cn(
-        "flex size-9 shrink-0 items-center justify-center rounded-lg bg-tint text-primary",
+        "flex size-9 shrink-0 items-center justify-center rounded-lg",
+        TONES[kind].paper,
+        TONES[kind].ink,
         className
       )}
     >
-      <SectionIcon kind={kind} className="size-[1.125rem]" />
+      <SectionIcon kind={kind} />
     </span>
   )
 }

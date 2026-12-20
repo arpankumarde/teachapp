@@ -2,9 +2,9 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Catalogue } from "@/components/site/catalogue"
 import { PageHeader } from "@/components/site/page-header"
-import { SectionBadge } from "@/components/site/section-icon"
 import { CONTAINER } from "@/components/site/shell"
 import { getStoreProfile, itemsOf, sectionByPath } from "@/lib/catalog"
+import { cn } from "@/lib/utils"
 
 // Listing pages: /courses, /test-series, /live-tests, /study-notes, /bundles.
 // The segment shares its name with /[kind]/[slug], where it holds the item kind.
@@ -26,19 +26,24 @@ export async function generateMetadata({
   }
 }
 
-export default async function SectionPage({ params }: PageProps<"/[kind]">) {
+export default async function SectionPage({
+  params,
+  searchParams,
+}: PageProps<"/[kind]">) {
   const { section, items } = await load(params)
+  const { exam } = await searchParams
   if (!items.length) notFound()
 
   return (
     <>
       <PageHeader
         title={section.label}
-        icon={<SectionBadge kind={section.kind} className="size-10" />}
+        tone={section.kind}
         lede={section.blurb}
       />
-      <div className={CONTAINER}>
+      <div className={cn(CONTAINER, "pt-8")}>
         <Catalogue
+          key={String(exam ?? "")}
           shelves={[
             {
               kind: section.kind,
@@ -48,6 +53,7 @@ export default async function SectionPage({ params }: PageProps<"/[kind]">) {
             },
           ]}
           sortable
+          initialExam={typeof exam === "string" ? exam : null}
         />
       </div>
     </>

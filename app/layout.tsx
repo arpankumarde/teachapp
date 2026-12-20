@@ -1,5 +1,17 @@
 import type { Metadata, Viewport } from "next"
-import { Geist_Mono, Noto_Sans } from "next/font/google"
+import {
+  Anek_Bangla,
+  Anek_Devanagari,
+  Anek_Gujarati,
+  Anek_Gurmukhi,
+  Anek_Kannada,
+  Anek_Latin,
+  Anek_Malayalam,
+  Anek_Odia,
+  Anek_Tamil,
+  Anek_Telugu,
+  Geist_Mono,
+} from "next/font/google"
 
 import "./globals.css"
 import { SiteChrome } from "@/components/site/chrome"
@@ -17,12 +29,80 @@ import { getUser } from "@/lib/session"
 import { getStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
-// One plain face for everything. Noto Sans ships Devanagari, so Hindi titles match.
-const fontSans = Noto_Sans({
-  subsets: ["latin", "devanagari"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
+// One family for every script a teacher writes in. Only Latin is preloaded; the
+// browser fetches the others when a page has text in them.
+const fontLatin = Anek_Latin({
+  subsets: ["latin"],
+  axes: ["wdth"],
+  variable: "--font-latin",
 })
+const fontDevanagari = Anek_Devanagari({
+  subsets: ["devanagari"],
+  variable: "--font-devanagari",
+  preload: false,
+  adjustFontFallback: false,
+})
+const fontTelugu = Anek_Telugu({
+  subsets: ["telugu"],
+  variable: "--font-telugu",
+  preload: false,
+  adjustFontFallback: false,
+})
+const fontTamil = Anek_Tamil({
+  subsets: ["tamil"],
+  variable: "--font-tamil",
+  preload: false,
+  adjustFontFallback: false,
+})
+const fontKannada = Anek_Kannada({
+  subsets: ["kannada"],
+  variable: "--font-kannada",
+  preload: false,
+  adjustFontFallback: false,
+})
+const fontBangla = Anek_Bangla({
+  subsets: ["bengali"],
+  variable: "--font-bangla",
+  preload: false,
+  adjustFontFallback: false,
+})
+const fontGujarati = Anek_Gujarati({
+  subsets: ["gujarati"],
+  variable: "--font-gujarati",
+  preload: false,
+  adjustFontFallback: false,
+})
+const fontGurmukhi = Anek_Gurmukhi({
+  subsets: ["gurmukhi"],
+  variable: "--font-gurmukhi",
+  preload: false,
+  adjustFontFallback: false,
+})
+const fontMalayalam = Anek_Malayalam({
+  subsets: ["malayalam"],
+  variable: "--font-malayalam",
+  preload: false,
+  adjustFontFallback: false,
+})
+const fontOdia = Anek_Odia({
+  subsets: ["oriya"],
+  variable: "--font-odia",
+  preload: false,
+  adjustFontFallback: false,
+})
+
+const FONT_VARIABLES = [
+  fontLatin,
+  fontDevanagari,
+  fontTelugu,
+  fontTamil,
+  fontKannada,
+  fontBangla,
+  fontGujarati,
+  fontGurmukhi,
+  fontMalayalam,
+  fontOdia,
+].map((f) => f.variable)
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
@@ -99,7 +179,7 @@ export default async function RootLayout({
       lang="en"
       className={cn(
         "antialiased",
-        fontSans.variable,
+        FONT_VARIABLES,
         fontMono.variable,
         "font-sans"
       )}
@@ -108,7 +188,9 @@ export default async function RootLayout({
         <TooltipProvider>
           <Toaster>
             <SiteChrome
-              header={<SiteHeader brand={brand} nav={browse} signedIn={!!user} />}
+              header={
+                <SiteHeader brand={brand} nav={browse} signedIn={!!user} />
+              }
               footer={
                 <SiteFooter
                   brand={brand}

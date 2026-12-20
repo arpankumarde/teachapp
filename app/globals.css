@@ -5,16 +5,40 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans:
+    var(--font-latin), var(--font-devanagari), var(--font-telugu),
+    var(--font-tamil), var(--font-kannada), var(--font-bangla),
+    var(--font-gujarati), var(--font-gurmukhi), var(--font-malayalam),
+    var(--font-odia), system-ui, sans-serif;
   --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
   --font-display: var(--font-sans);
   --color-tint: var(--tint);
   --color-saving: var(--saving);
   --color-saving-foreground: var(--saving-foreground);
-  --color-sky: var(--sky);
-  --color-sky-foreground: var(--sky-foreground);
-  --color-peach: var(--peach);
-  --color-peach-foreground: var(--peach-foreground);
+  --color-star: var(--star);
+  --color-footer-muted: var(--footer-muted);
+  --color-footer-line: var(--footer-line);
+  --color-sheet-line: var(--sheet-line);
+  --color-sheet-row: var(--sheet-row);
+  --color-primary-hover: var(--primary-hover);
+  --color-paper-test: var(--paper-test);
+  --color-paper-test-ink: var(--paper-test-ink);
+  --color-paper-course: var(--paper-course);
+  --color-paper-course-ink: var(--paper-course-ink);
+  --color-paper-live: var(--paper-live);
+  --color-paper-live-ink: var(--paper-live-ink);
+  --color-paper-notes: var(--paper-notes);
+  --color-paper-notes-ink: var(--paper-notes-ink);
+  --color-paper-bundle: var(--paper-bundle);
+  --color-paper-bundle-ink: var(--paper-bundle-ink);
+  --color-paper-free: var(--paper-free);
+  --color-paper-free-ink: var(--paper-free-ink);
+  --shadow-card:
+    0 0 0 1px rgb(0 0 0 / 0.07), 0 2px 4px rgb(0 0 0 / 0.06),
+    0 8px 20px -4px rgb(0 0 0 / 0.14);
+  --shadow-card-hover:
+    0 0 0 1px rgb(0 0 0 / 0.12), 0 4px 8px rgb(0 0 0 / 0.08),
+    0 16px 32px -6px rgb(0 0 0 / 0.22);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,57 +70,73 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: calc(var(--radius) * 0.75);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.25);
+  --radius-2xl: calc(var(--radius) * 1.5);
+  --radius-3xl: calc(var(--radius) * 1.75);
+  --radius-4xl: calc(var(--radius) * 2);
 }
 
-/* Light only: there is no dark theme, and the `dark:` variant never matches. */
+/* Light only: there is no dark theme, and the `dark:` variant never matches.
+   Ballpoint blue on white, plus one paper colour per product type
+   (components/site/tone.ts), the way exam booklets are colour coded. */
 :root {
   color-scheme: light;
   --background: #ffffff;
-  --foreground: #1a2420;
+  --foreground: #171c3b;
   --card: #ffffff;
-  --card-foreground: #1a2420;
+  --card-foreground: #171c3b;
   --popover: #ffffff;
-  --popover-foreground: #1a2420;
-  --primary: #1f5c47;
+  --popover-foreground: #171c3b;
+  --primary: #24388f;
+  --primary-hover: #1a2a70;
   --primary-foreground: #ffffff;
-  --secondary: #eef3ef;
-  --secondary-foreground: #1a2420;
-  --muted: #f2f5f3;
-  --muted-foreground: #55635c;
-  --accent: #e3ede6;
-  --accent-foreground: #163f31;
+  --secondary: #eceef8;
+  --secondary-foreground: #171c3b;
+  --muted: #f1f2f9;
+  --muted-foreground: #525978;
+  --accent: #e2e7f8;
+  --accent-foreground: #1a2a70;
   --destructive: #b42318;
-  --border: #d5ded8;
-  --input: #c4cfc8;
-  --ring: #2f7a5f;
-  --tint: #eef3ef;
-  --saving: #fbefd0;
-  --saving-foreground: #6b4500;
-  --sky: #dfeaf4;
-  --sky-foreground: #1c4263;
-  --peach: #fae3d5;
-  --peach-foreground: #73331a;
-  --chart-1: #1f5c47;
-  --chart-2: #4f8f74;
-  --chart-3: #8db8a2;
-  --chart-4: #c58b16;
-  --chart-5: #6e7f77;
-  --radius: 0.625rem;
-  --sidebar: #f6f8f6;
-  --sidebar-foreground: #1a2420;
-  --sidebar-primary: #1f5c47;
+  --border: #d5d9e9;
+  --input: #868db0;
+  --ring: #3d55c4;
+  --tint: #f1f2f9;
+  --saving: #fae8ad;
+  --saving-foreground: #5c4200;
+  --star: #b86e00;
+  --footer-muted: #c3c9e4;
+  --footer-line: #383f68;
+  --sheet-line: #dfa3b1;
+  --sheet-row: #fdf1f3;
+  --paper-test: #f9dce2;
+  --paper-test-ink: #86243f;
+  --paper-course: #d3e5f4;
+  --paper-course-ink: #1c4a73;
+  --paper-live: #fcdec6;
+  --paper-live-ink: #7a3510;
+  --paper-notes: #d6e9d0;
+  --paper-notes-ink: #275425;
+  --paper-bundle: #e3dbf3;
+  --paper-bundle-ink: #4c3385;
+  --paper-free: #fae8ad;
+  --paper-free-ink: #5c4200;
+  --chart-1: #24388f;
+  --chart-2: #86243f;
+  --chart-3: #3f7f3b;
+  --chart-4: #b86e00;
+  --chart-5: #6b4fb0;
+  --radius: 0.75rem;
+  --sidebar: #f1f2f9;
+  --sidebar-foreground: #171c3b;
+  --sidebar-primary: #24388f;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e3ede6;
-  --sidebar-accent-foreground: #163f31;
-  --sidebar-border: #d5ded8;
-  --sidebar-ring: #2f7a5f;
+  --sidebar-accent: #dfe4f6;
+  --sidebar-accent-foreground: #1a2a70;
+  --sidebar-border: #d5d9e9;
+  --sidebar-ring: #3d55c4;
 }
 
 @layer base {
@@ -118,4 +158,11 @@
     background: var(--accent);
     color: var(--accent-foreground);
   }
+}
+
+/* Runs an element's background to both screen edges without causing sideways scroll. */
+@utility full-bleed {
+  box-shadow: 0 0 0 100vmax var(--band);
+  clip-path: inset(0 -100vmax);
+  background-color: var(--band);
 }

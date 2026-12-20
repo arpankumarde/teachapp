@@ -12,6 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { LetterBubble } from "@/components/site/letter-bubble"
 import { Badge } from "@/components/ui/badge"
 import {
   Card,
@@ -49,7 +50,7 @@ import { useGuard } from "../../_lib/student"
 
 const NO_LIMIT_CAP_SECONDS = 3 * 60 * 60
 const MARKED_CLASS =
-  "border-amber-700 bg-amber-100 text-amber-950 hover:bg-amber-200"
+  "border-saving-foreground bg-saving text-saving-foreground hover:bg-saving"
 
 export type Setup = {
   attemptId: number
@@ -534,7 +535,7 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <Progress value={clockPercent}>
-            <span className="text-sm font-medium tabular-nums">
+            <span className="text-lg leading-none font-bold tabular-nums">
               {clockText}
             </span>
             <span className="ms-auto text-sm text-muted-foreground">
@@ -589,11 +590,11 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             {question.paragraphText && (
-              <div className="rounded-xl bg-muted p-3">
+              <div className="rounded-lg bg-muted p-3">
                 <Html html={question.paragraphText} />
               </div>
             )}
-            <Html html={question.questionText} className="text-base" />
+            <Html html={question.questionText} className="text-lg" />
 
             <AnswerInput
               question={question}
@@ -697,6 +698,7 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
                         }
                         disabled={questionWise}
                         className={cn(
+                          "size-9 rounded-full text-base tabular-nums",
                           isMarked && MARKED_CLASS,
                           idx === pos.q && "ring-2 ring-ring ring-offset-2"
                         )}
@@ -847,7 +849,7 @@ function AnswerInput({
   onNumText: (text: string) => void
 }) {
   const optionClass =
-    "flex items-start gap-3 rounded-xl border p-3 font-normal leading-normal has-data-checked:border-primary has-data-checked:bg-muted"
+    "group/option flex cursor-pointer items-center gap-3 rounded-lg border p-2.5 text-base font-normal leading-normal hover:border-input has-data-checked:border-primary has-data-checked:bg-accent has-focus-visible:ring-3 has-focus-visible:ring-ring/50 has-data-disabled:cursor-not-allowed"
 
   if (question.kind === "single") {
     return (
@@ -858,8 +860,9 @@ function AnswerInput({
       >
         {question.letters.map((l) => (
           <Label key={l} className={optionClass}>
-            <RadioGroupItem value={l} className="mt-0.5" />
-            <span className="font-medium">{l}.</span>
+            <RadioGroupItem value={l} className="sr-only absolute!" />
+            <LetterBubble letter={l} />
+            <span className="sr-only">{l}.</span>
             <Html html={question[`option${l}`]} />
           </Label>
         ))}
@@ -877,7 +880,7 @@ function AnswerInput({
         {question.letters.map((l) => (
           <Label key={l} className={optionClass}>
             <Checkbox
-              className="mt-0.5"
+              className="sr-only absolute!"
               checked={chosen.includes(l)}
               disabled={disabled}
               onCheckedChange={(c) =>
@@ -889,7 +892,8 @@ function AnswerInput({
                 })
               }
             />
-            <span className="font-medium">{l}.</span>
+            <LetterBubble letter={l} />
+            <span className="sr-only">{l}.</span>
             <Html html={question[`option${l}`]} />
           </Label>
         ))}

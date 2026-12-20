@@ -1,11 +1,13 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { TONES, type Tone } from "@/components/site/tone"
 import { buttonVariants } from "@/components/ui/button"
 import { getStoreProfile, itemsOf } from "@/lib/catalog"
 import { getUser } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import {
   CardGrid,
+  CardProgress,
   courseCard,
   liveCard,
   noteCard,
@@ -17,14 +19,6 @@ import { getCourses, getLiveTests, getNotes, getTests } from "./_lib/library"
 export const metadata: Metadata = { title: "Dashboard" }
 
 const PREVIEW = 3
-
-const TONES = [
-  "bg-accent text-accent-foreground",
-  "bg-saving text-saving-foreground",
-  "bg-sky text-sky-foreground",
-  "bg-peach text-peach-foreground",
-  "bg-accent text-accent-foreground",
-]
 
 function greeting() {
   const hour = Number(
@@ -62,10 +56,10 @@ function Panel({
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+        <h2 className="text-2xl font-bold tracking-[-0.01em]">{title}</h2>
         <Link
           href={href}
-          className="rounded-sm text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+          className="rounded-sm text-base font-semibold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
         >
           View all
         </Link>
@@ -101,22 +95,23 @@ export default async function LearnDashboard() {
     ? `${Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)}%`
     : "-"
   const count = (rows: unknown[] | null) => (rows ? String(rows.length) : "-")
-  const stats = [
-    ...(showTests
-      ? [
-          { label: "Test series", value: count(tests) },
-          {
-            label: "Tests done",
-            value: tests
-              ? String(tests.reduce((n, t) => n + t.completedItems, 0))
-              : "-",
-          },
-          { label: "Average score", value: average },
-        ]
-      : []),
-    ...(showCourses ? [{ label: "Courses", value: count(courses) }] : []),
-    ...(showNotes ? [{ label: "Study notes", value: count(notes) }] : []),
-  ]
+  const stats: { tone: Tone; label: string; value: string }[] = []
+  if (showTests)
+    stats.push(
+      { tone: "test", label: "Test series", value: count(tests) },
+      {
+        tone: "test",
+        label: "Tests done",
+        value: tests
+          ? String(tests.reduce((n, t) => n + t.completedItems, 0))
+          : "-",
+      },
+      { tone: "test", label: "Average score", value: average }
+    )
+  if (showCourses)
+    stats.push({ tone: "course", label: "Courses", value: count(courses) })
+  if (showNotes)
+    stats.push({ tone: "notes", label: "Study notes", value: count(notes) })
 
   const cards = (rows: LearnCardProps[] | undefined) =>
     rows?.slice(0, PREVIEW) ?? null
@@ -128,44 +123,70 @@ export default async function LearnDashboard() {
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <p className="font-semibold text-primary">{greeting()}</p>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-          Welcome back{name && `, ${name}`}
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-[clamp(2rem,4.5vw,3rem)] leading-[1.05] font-bold tracking-[-0.02em]">
+          {greeting()}
+          {name && `, ${name}`}
         </h1>
-        {next && <p className="text-foreground/80">Next up: {next.title}</p>}
-        <div className="mt-2 flex flex-wrap gap-3">
-          {next && (
-            <Link href={next.href} className={buttonVariants()}>
-              Continue learning
-            </Link>
+        <Link
+          href="/"
+          className={buttonVariants({
+            variant: next ? "outline" : "default",
+            size: "lg",
+          })}
+        >
+          Browse the store
+        </Link>
+      </header>
+
+      {next && (
+        <section
+          aria-labelledby="next-up"
+          className={cn(
+            "flex flex-col gap-5 rounded-lg p-5 sm:p-6",
+            TONES[next.kind].paper
           )}
+        >
+          <div>
+            <h2
+              id="next-up"
+              className="text-2xl leading-tight font-bold tracking-[-0.01em] text-balance"
+            >
+              {next.title}
+            </h2>
+            {next.meta && <p className="mt-1 text-lg">{next.meta}</p>}
+          </div>
+          <CardProgress card={next} />
           <Link
-            href="/"
+            href={next.href}
             className={cn(
-              buttonVariants({ variant: next ? "outline" : "default" })
+              buttonVariants({ size: "lg" }),
+              "h-12 w-fit px-6 text-base"
             )}
           >
-            Browse the store
+            {next.progress ? "Continue" : "Start"}
           </Link>
-        </div>
-      </header>
+        </section>
+      )}
 
       {stats.length > 0 && (
         <dl
           aria-label="Your progress"
           className="grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]"
         >
-          {stats.map((s, i) => (
+          {stats.map((s) => (
             <div
               key={s.label}
               className={cn(
-                "flex flex-col-reverse gap-1 rounded-2xl p-4",
-                TONES[i]
+                "flex flex-col-reverse rounded-lg px-4 py-3",
+                TONES[s.tone].paper,
+                TONES[s.tone].ink
               )}
             >
-              <dt className="text-sm font-medium">{s.label}</dt>
-              <dd className="text-2xl font-bold tabular-nums">{s.value}</dd>
+              <dt className="text-base font-medium">{s.label}</dt>
+              <dd className="text-3xl leading-tight font-bold tabular-nums">
+                {s.value}
+              </dd>
             </div>
           ))}
         </dl>

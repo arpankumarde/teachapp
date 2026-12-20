@@ -33,6 +33,11 @@ export type Item = {
   totalPurchases?: number | null
 }
 
+export type Shelf = { kind: Kind; label: string; path: string; items: Item[] }
+
+// Stands in for the exam name on items that have none.
+export const OTHER_EXAMS = "Other exams"
+
 export function effectivePrice(item: Item) {
   if (item.discountPrice != null && item.discountPrice < item.price)
     return item.discountPrice

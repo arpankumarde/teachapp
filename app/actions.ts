@@ -116,10 +116,7 @@ export async function verifyOtp(
   }
   await setToken(token, audience)
   redirect(
-    safeNext(
-      form.get("next"),
-      audience === "teacher" ? "/dashboard" : "/learn"
-    )
+    safeNext(form.get("next"), audience === "teacher" ? "/dashboard" : "/learn")
   )
 }
 

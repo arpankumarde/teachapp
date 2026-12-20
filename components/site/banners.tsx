@@ -123,7 +123,7 @@ export function Banners({
                   "h-2 rounded-full transition-[width,background-color] outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
                   i === current
                     ? "w-6 bg-primary"
-                    : "w-2 bg-foreground/25 hover:bg-foreground/45"
+                    : "w-2 bg-input hover:bg-muted-foreground"
                 )}
               />
             ))}
