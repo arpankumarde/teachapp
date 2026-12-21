@@ -1,6 +1,8 @@
 import { BASE_URL } from "./api"
+import { getCaller } from "./caller"
 import { flags } from "./flags"
 import { getToken, type Audience } from "./session"
+import { signatureHeaders } from "./sign"
 import { getStore } from "./store"
 import { getTeacher } from "./teacher"
 
@@ -50,15 +52,27 @@ export async function forward(
     return Response.json({ error: "Not authenticated" }, { status: 401 })
   }
 
-  const search = new URL(request.url).search
+  const url = new URL(`${BASE_URL}/_api/${path}${new URL(request.url).search}`)
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
     "Content-Type": request.headers.get("content-type") ?? "application/json",
   }
-  const res = await fetch(`${BASE_URL}/_api/${path}${search}`, {
+  let body: string | ArrayBuffer | undefined
+  if (request.method !== "GET") {
+    if (audience === "student") {
+      body = await request.text()
+      // Signed so that emails about it, such as a test result, come from this store.
+      const caller = await getCaller()
+      if (caller)
+        Object.assign(headers, signatureHeaders(request.method, url, body, caller))
+    } else {
+      body = await request.arrayBuffer()
+    }
+  }
+  const res = await fetch(url, {
     method: request.method,
     headers,
-    body: request.method === "GET" ? undefined : await request.arrayBuffer(),
+    body,
     cache: "no-store",
   })
 
