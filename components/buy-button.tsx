@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
   startTransition,
@@ -11,8 +12,9 @@ import {
 import { buy, type BuyState } from "@/app/actions"
 import { useBuyerDetails } from "@/components/buyer-details"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { payInPopup } from "@/lib/cashfree"
+import { cn } from "@/lib/utils"
 
 export function BuyButton({
   kind,
@@ -90,6 +92,24 @@ export function BuyButton({
     if (ready) startTransition(() => action(form))
   }
 
+  if (state.status === "done")
+    return (
+      <div className="flex flex-col gap-3">
+        <Alert>
+          <AlertDescription>{state.message}</AlertDescription>
+        </Alert>
+        <Link
+          href={state.href}
+          className={cn(
+            buttonVariants({ size: "lg" }),
+            "h-12 w-full text-base"
+          )}
+        >
+          Open it now
+        </Link>
+      </div>
+    )
+
   return (
     <div className="flex flex-col gap-3">
       <form action={action} onSubmit={submit}>
@@ -109,12 +129,6 @@ export function BuyButton({
         </Button>
       </form>
       {details.dialog}
-
-      {state.status === "done" && (
-        <Alert>
-          <AlertDescription>{state.message}</AlertDescription>
-        </Alert>
-      )}
 
       {popupError && (
         <Alert variant="destructive">

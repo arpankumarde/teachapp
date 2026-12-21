@@ -14,6 +14,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import { BuyButton } from "@/components/buy-button"
 import { JsonLd } from "@/components/site/json-ld"
+import { NotesPreview } from "@/components/site/notes-preview"
 import {
   Cover,
   FactTable,
@@ -22,7 +23,9 @@ import {
   ProductCard,
 } from "@/components/site/product"
 import { ReviewsSection } from "@/components/site/reviews"
+import { buttonVariants } from "@/components/ui/button"
 import { SectionBadge, SectionIcon } from "@/components/site/section-icon"
+import { ShareButton } from "@/components/site/share-button"
 import { CONTAINER } from "@/components/site/shell"
 import { TONES } from "@/components/site/tone"
 import {
@@ -44,6 +47,7 @@ import {
 import { getItemDetails, type ContentRow } from "@/lib/details"
 import { bundlesWith, similarItems, type BundleOffer } from "@/lib/related"
 import { plainText, richText } from "@/lib/rich-text"
+import { getToken } from "@/lib/session"
 import { cn } from "@/lib/utils"
 
 const FIRST_ROWS = 8
@@ -93,9 +97,10 @@ export default async function ItemPage({
 }: PageProps<"/[kind]/[slug]">) {
   const { kind, item, profile } = await load(params)
   const { store } = profile
-  const [details, offers] = await Promise.all([
+  const [details, offers, token] = await Promise.all([
     getItemDetails(kind, item, store.teacherSlug),
     bundlesWith(profile, kind, item, store.teacherSlug),
+    getToken(),
   ])
   const best = offers[0]
   const section = SECTIONS.find((s) => s.kind === kind)!
@@ -106,6 +111,7 @@ export default async function ItemPage({
   const learners = learnersOf(item)
   const sample = freeSampleOf(item)
   const noun = KIND_NOUN[kind]
+  const pageUrl = `${store.origin}/${kind}/${encodeURIComponent(item.slug)}`
   const summary = descriptionOf(item)
   const about = details.about ?? summary
   const showSummary =
@@ -116,6 +122,13 @@ export default async function ItemPage({
       ? [item.language]
       : []
   const cta = price === 0 ? "Get it free" : "Buy now"
+
+  const startHref = (testId: number) => {
+    const test = `/learn/item/${testId}`
+    return token ? test : `/login?next=${encodeURIComponent(test)}`
+  }
+  const previewPages = details.preview.reduce((n, f) => n + f.pages, 0)
+  const firstFree = details.contents?.rows.find((r) => r.startId)?.startId
 
   // Bundle contents link through only when the item is also sold in this store.
   const linkable = (row: ContentRow) =>
@@ -166,7 +179,7 @@ export default async function ItemPage({
             price: price.toFixed(2),
             priceCurrency: "INR",
             availability: "https://schema.org/InStock",
-            url: `${store.origin}/${kind}/${encodeURIComponent(item.slug)}`,
+            url: pageUrl,
           },
           ...(rating
             ? {
@@ -186,13 +199,21 @@ export default async function ItemPage({
             TONES[kind].band
           )}
         >
-          <Link
-            href={`/${section.path}`}
-            className="inline-flex w-fit items-center gap-1 rounded-sm text-base font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
-          >
-            <ChevronLeft className="size-4" aria-hidden />
-            All {section.label.toLowerCase()}
-          </Link>
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href={`/${section.path}`}
+              className="inline-flex w-fit items-center gap-1 rounded-sm text-base font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+            >
+              <ChevronLeft className="size-4" aria-hidden />
+              All {section.label.toLowerCase()}
+            </Link>
+            <ShareButton
+              url={pageUrl}
+              title={item.title}
+              what={`${kind === "notes" ? "these" : "this"} ${noun}`}
+              storeName={store.name}
+            />
+          </div>
           <p
             className={cn(
               "mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-base font-semibold",
@@ -264,15 +285,51 @@ export default async function ItemPage({
                 )}
               </div>
               {sample > 0 && (
-                <p className="flex items-start gap-2 rounded-md bg-paper-free px-3 py-2.5 text-[0.9375rem] leading-snug text-paper-free-ink">
-                  <Gift className="mt-0.5 size-4 shrink-0" aria-hidden />
-                  <span>
-                    <span className="font-bold">
-                      {sample} {sample === 1 ? "test is" : "tests are"} free
-                    </span>{" "}
-                    to try before you buy.
-                  </span>
-                </p>
+                <div className="flex flex-col gap-2.5 rounded-md bg-paper-free p-3 text-[0.9375rem] leading-snug text-paper-free-ink">
+                  <p className="flex items-start gap-2">
+                    <Gift className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>
+                      <span className="font-bold">
+                        {sample} {sample === 1 ? "test is" : "tests are"} free
+                      </span>{" "}
+                      to try before you buy.
+                    </span>
+                  </p>
+                  {firstFree && (
+                    <Link
+                      href={startHref(firstFree)}
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "lg" }),
+                        "h-11 w-full text-base text-foreground"
+                      )}
+                    >
+                      Start a free test
+                    </Link>
+                  )}
+                </div>
+              )}
+              {previewPages > 0 && (
+                <div className="flex flex-col gap-2.5 rounded-md bg-paper-free p-3 text-[0.9375rem] leading-snug text-paper-free-ink">
+                  <p className="flex items-start gap-2">
+                    <Gift className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    <span>
+                      <span className="font-bold">
+                        {previewPages.toLocaleString("en-IN")}{" "}
+                        {previewPages === 1 ? "page is" : "pages are"} free
+                      </span>{" "}
+                      to read{price > 0 && " before you buy"}.
+                    </span>
+                  </p>
+                  <a
+                    href="#preview"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "lg" }),
+                      "h-11 w-full text-base text-foreground"
+                    )}
+                  >
+                    Read the free preview
+                  </a>
+                </div>
               )}
               {purchase.length > 0 && (
                 <dl className="flex flex-col gap-2 text-[0.9375rem]">
@@ -381,6 +438,21 @@ export default async function ItemPage({
             </section>
           )}
 
+          {details.preview.length > 0 && (
+            <section
+              id="preview"
+              aria-labelledby="preview-title"
+              className="scroll-mt-32 lg:scroll-mt-24"
+            >
+              <Heading id="preview-title">Free preview</Heading>
+              <NotesPreview
+                productId={item.id}
+                files={details.preview}
+                cta={cta}
+              />
+            </section>
+          )}
+
           {details.contents && (
             <section aria-labelledby="contents">
               <Heading id="contents">{details.contents.heading}</Heading>
@@ -388,6 +460,7 @@ export default async function ItemPage({
                 rows={details.contents.rows}
                 numbered={kind === "test" || kind === "course"}
                 linkable={linkable}
+                startHref={startHref}
               />
             </section>
           )}
@@ -484,10 +557,12 @@ function ContentList({
   rows,
   numbered,
   linkable,
+  startHref,
 }: {
   rows: ContentRow[]
   numbered: boolean
   linkable: (row: ContentRow) => boolean
+  startHref: (testId: number) => string
 }) {
   const first = rows.slice(0, FIRST_ROWS)
   const rest = rows.slice(FIRST_ROWS)
@@ -499,6 +574,7 @@ function ContentList({
       href={
         linkable(row) ? `/${row.kind}/${encodeURIComponent(row.slug!)}` : null
       }
+      start={row.startId ? startHref(row.startId) : null}
     />
   )
   return (
@@ -522,10 +598,12 @@ function ContentItem({
   row,
   n,
   href,
+  start,
 }: {
   row: ContentRow
   n: number | null
   href: string | null
+  start: string | null
 }) {
   const body = (
     <>
@@ -551,7 +629,7 @@ function ContentItem({
           </span>
         )}
       </span>
-      {row.free && (
+      {row.free && !start && (
         <span className="mt-0.5 shrink-0 rounded-md bg-paper-free px-2 py-0.5 text-sm font-semibold text-paper-free-ink">
           Free
         </span>
@@ -568,7 +646,26 @@ function ContentItem({
           {body}
         </Link>
       ) : (
-        <div className="flex items-start gap-3 px-4 py-3">{body}</div>
+        <div
+          className={cn(
+            "flex items-start gap-3 px-4 py-3",
+            start && "flex-wrap sm:flex-nowrap sm:items-center"
+          )}
+        >
+          {body}
+          {start && (
+            <Link
+              href={start}
+              aria-label={`Start free test: ${row.title}`}
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "max-sm:ms-11 max-sm:basis-[calc(100%-2.75rem)]"
+              )}
+            >
+              Start free test
+            </Link>
+          )}
+        </div>
       )}
     </li>
   )

@@ -13,6 +13,8 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { studentApi } from "@/lib/client"
+import { useScope } from "../../_lib/scope"
+import { storeSeriesHref } from "../../_lib/series"
 import { useStudentLoad } from "../../_lib/student"
 
 type TestItem = {
@@ -46,6 +48,7 @@ function details(t: TestItem) {
 export default function TestSeriesPage() {
   const { testId } = useParams<{ testId: string }>()
   const id = Number(testId)
+  const storeHref = storeSeriesHref(useScope(), id)
 
   const { data, error, loading } = useStudentLoad(async () => {
     const res = await studentApi<{ enrolledTests: EnrolledTest[] }>(
@@ -57,7 +60,14 @@ export default function TestSeriesPage() {
   if (loading) return <Loading />
   if (error) return <ErrorText>{error}</ErrorText>
   if (!data)
-    return <ErrorText>This test series is not in your account.</ErrorText>
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <ErrorText>This test series is not in your account.</ErrorText>
+        {storeHref && (
+          <LinkButton href={storeHref}>See it in the store</LinkButton>
+        )}
+      </div>
+    )
 
   const items = [...data.testItems].sort((a, b) => a.orderIndex - b.orderIndex)
   const now = new Date()

@@ -7,8 +7,18 @@ export type ContentRow = {
   title: string
   meta: string[]
   free?: boolean
+  // The free test to open from this row; unset while it is still scheduled to open.
+  startId?: number
   kind?: Kind
   slug?: string
+}
+
+// A notes file with pages anyone can read before buying. Id 0 is a note's only PDF.
+export type PreviewFile = {
+  id: number
+  title: string
+  pages: number
+  total: number | null
 }
 
 export type Details = {
@@ -20,6 +30,7 @@ export type Details = {
   accessMonths: number | null
   contents: { heading: string; rows: ContentRow[] } | null
   schedule: { label: string; value: string }[]
+  preview: PreviewFile[]
   reviews: Review[]
 }
 
@@ -32,6 +43,7 @@ const EMPTY: Details = {
   accessMonths: null,
   contents: null,
   schedule: [],
+  preview: [],
   reviews: [],
 }
 
@@ -82,6 +94,11 @@ function when(iso: unknown) {
   })
 }
 
+function isAhead(iso: unknown) {
+  const s = str(iso)
+  return !!s && new Date(s).getTime() > Date.now()
+}
+
 export const BUNDLE_KIND: Record<string, Kind> = {
   test: "test",
   tests: "test",
@@ -118,12 +135,18 @@ function fromTest(data: Raw): Details {
           rows: tests.map((t) => ({
             title: str(t.title) ?? "Test",
             free: t.isFree === true,
+            startId:
+              t.isFree === true && !isAhead(t.scheduledDate)
+                ? (num(t.id) ?? undefined)
+                : undefined,
             meta: [
               num(t.totalQuestions)
                 ? count(num(t.totalQuestions)!, "question")
                 : null,
               num(t.durationMinutes) ? minutes(num(t.durationMinutes)!) : null,
-              when(t.scheduledDate) ? `Opens ${when(t.scheduledDate)}` : null,
+              isAhead(t.scheduledDate)
+                ? `Opens ${when(t.scheduledDate)}`
+                : null,
             ].filter((m): m is string => !!m),
           })),
         }
@@ -160,15 +183,23 @@ function fromNotes(data: Raw): Details {
       ].filter((m): m is string => !!m),
     }))
   const all = [...bySection, ...loose]
-  const preview = num(product.previewPages)
   return {
     ...EMPTY,
     ...shared(product),
     about: str(product.description) ?? str(product.shortDescription),
     contents: all.length ? { heading: "What's inside", rows: all } : null,
-    schedule: preview
-      ? [{ label: "Free preview", value: `First ${count(preview, "page")}` }]
-      : [],
+    preview: files.flatMap((f) => {
+      const pages = num(f.previewPages) ?? 0
+      if (pages < 1) return []
+      return [
+        {
+          id: Math.max(0, num(f.id) ?? 0),
+          title: str(f.title) ?? "File",
+          pages,
+          total: num(f.pageCount),
+        },
+      ]
+    }),
   }
 }
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { createContext, useContext } from "react"
+import type { Item } from "@/lib/product"
 
 // This site's teacher and the ids of their public items, read once by the
 // /learn layout so client pages can keep lists to this teacher's products.
@@ -12,6 +13,8 @@ export type Scope = {
   liveIds: number[]
   productIds: number[]
   bundleIds: number[] | null
+  // Test series on sale here, for students who took a free test inside one.
+  series: Pick<Item, "id" | "slug" | "title" | "totalTests">[]
 }
 
 const ScopeContext = createContext<Scope | null>(null)

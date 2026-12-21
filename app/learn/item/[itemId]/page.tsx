@@ -27,6 +27,8 @@ import { Badge } from "@/components/ui/badge"
 import { qs, studentApi } from "@/lib/client"
 import { FactGrid } from "../../_components/facts"
 import { attemptHref, resultsHref } from "../../_lib/attempt"
+import { useScope } from "../../_lib/scope"
+import { hasSeries, seriesBackHref, storeSeriesHref } from "../../_lib/series"
 import { useGuard, useStudentLoad } from "../../_lib/student"
 
 type TestInfo = {
@@ -59,7 +61,7 @@ type Instructions = {
       questionCount: number
     }[]
   }[]
-  access: { hasAccess: boolean }
+  access: { hasAccess: boolean; isFree: boolean }
   previousAttempt: {
     hasAttempted: boolean
     attemptCount: number
@@ -99,7 +101,8 @@ function limitLabel(s: Instructions["subjects"][number]) {
 export default function TestItemPage() {
   const { itemId } = useParams<{ itemId: string }>()
   const id = Number(itemId)
-  const series = useSearchParams().get("series")
+  const fromSeries = Number(useSearchParams().get("series"))
+  const scope = useScope()
   const router = useRouter()
   const guard = useGuard()
   const action = useAction()
@@ -114,14 +117,23 @@ export default function TestItemPage() {
         `student/test-item/saved-attempt${qs({ testItemId: id })}`
       ).catch(() => ({ attempt: null })),
     ])
-    return { info, saved: saved.attempt }
+    const { access, package: pkg } = info
+    const owned =
+      fromSeries === pkg.id || (access.hasAccess && !access.isFree)
+        ? true
+        : await hasSeries(pkg.id)
+    return { info, saved: saved.attempt, owned }
   }, [id])
 
   if (loading) return <Loading />
   if (error || !data) return <ErrorText>{error ?? "Test not found"}</ErrorText>
 
-  const { info, saved } = data
+  const { info, saved, owned } = data
   const t = info.testItem
+  const storeHref = storeSeriesHref(scope, info.package.id)
+  // Free tests open for any student, so another teacher's could be reached by its number.
+  if (owned === false && !storeHref)
+    return <ErrorText>This test is not available here.</ErrorText>
   const notYet = Boolean(
     t.scheduledDate && new Date(t.scheduledDate) > new Date()
   )
@@ -174,7 +186,7 @@ export default function TestItemPage() {
     <div className="flex flex-col gap-4">
       <PageTitle
         actions={
-          <LinkButton href={`/learn/test/${series ?? info.package.id}`}>
+          <LinkButton href={seriesBackHref(scope, info.package.id, owned)}>
             Back to series
           </LinkButton>
         }
@@ -198,7 +210,7 @@ export default function TestItemPage() {
             { label: "Correct answer", value: `+${t.positiveMarks}` },
             { label: "Wrong answer", value: `-${t.negativeMarks}` },
             { label: "Timing", value: timingLabel(t) },
-            !!t.scheduledDate && {
+            notYet && {
               label: "Opens",
               value: date(t.scheduledDate),
             },

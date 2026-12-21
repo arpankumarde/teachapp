@@ -137,6 +137,22 @@ export function descriptionOf(item: Item) {
   return text
 }
 
+// Where a student opens an item they have in their account.
+export function learnHref(kind: Kind, item: Pick<Item, "id" | "slug">) {
+  switch (kind) {
+    case "test":
+      return `/learn/test/${item.id}`
+    case "course":
+      return `/learn/course/${item.id}`
+    case "notes":
+      return `/learn/notes/${item.id}`
+    case "live":
+      return `/learn/live/${encodeURIComponent(item.slug)}`
+    case "bundle":
+      return "/learn/bundles"
+  }
+}
+
 export const KIND_NOUN: Record<Kind, string> = {
   course: "course",
   test: "test series",

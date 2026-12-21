@@ -3,7 +3,14 @@
 import { redirect } from "next/navigation"
 import { api, ApiError } from "@/lib/api"
 import { getCaller } from "@/lib/caller"
-import { effectivePrice, getStoreItem, KINDS, type Kind } from "@/lib/catalog"
+import {
+  effectivePrice,
+  getStoreItem,
+  KINDS,
+  learnHref,
+  type Item,
+  type Kind,
+} from "@/lib/catalog"
 import type { CheckoutSession } from "@/lib/cashfree"
 import { flags } from "@/lib/flags"
 import { clearToken, getToken, safeNext, setToken } from "@/lib/session"
@@ -14,7 +21,7 @@ export type PayuFields = Record<string, string> & { payuUrl: string }
 export type BuyState =
   | { status: "idle" }
   | { status: "error"; message: string; cartConflict?: string[] }
-  | { status: "done"; message: string }
+  | { status: "done"; message: string; href: string }
   | { status: "pay"; payu: PayuFields }
   | { status: "cashfree"; session: CheckoutSession }
 
@@ -169,11 +176,15 @@ type PurchaseResult = Partial<PayuFields> & {
 async function toPayment(
   raw: unknown,
   kind: Kind,
-  slug: string
+  item: Item
 ): Promise<BuyState> {
   const res = raw as PurchaseResult
   if (res.isFree || res.gateway === "free")
-    return { status: "done", message: "Added to your dashboard." }
+    return {
+      status: "done",
+      message: "Added to your dashboard.",
+      href: learnHref(kind, item),
+    }
   if (res.cashfree) return { status: "cashfree", session: res.cashfree }
 
   const payu = { ...(res.paymentData ?? res) } as PayuFields
@@ -186,12 +197,16 @@ async function toPayment(
     }
   }
   // PayU's hash does not cover the return addresses, so the student comes back to this store.
-  const back = `${store.origin}/checkout/payu/${kind}/${encodeURIComponent(slug)}`
+  const back = `${store.origin}/checkout/payu/${kind}/${encodeURIComponent(item.slug)}`
   return {
     status: "pay",
     payu: { ...payu, surl: back, furl: back },
   }
 }
+
+// How Testkart refuses an item the student already has.
+const ALREADY_YOURS =
+  /^you (are already enrolled in|have already downloaded|already have) this/i
 
 export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
   const kind = String(form.get("kind")) as Kind
@@ -206,6 +221,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
   // Orders record the address and device they come from.
   const caller = await getCaller()
   const free = effectivePrice(item) === 0
+  const href = learnHref(kind, item)
 
   try {
     if (kind === "live") {
@@ -219,6 +235,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
         return {
           status: "done",
           message: "You are registered for this live test.",
+          href,
         }
       }
       const res = await api("live-tests/purchase", {
@@ -227,7 +244,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
         caller,
         body: { liveTestId: item.id },
       })
-      return toPayment(res, kind, item.slug)
+      return toPayment(res, kind, item)
     }
 
     if (kind === "bundle") {
@@ -237,7 +254,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
         caller,
         body: { bundleId: item.id },
       })
-      return toPayment(res, kind, item.slug)
+      return toPayment(res, kind, item)
     }
 
     const key = CART_KEY[kind]!
@@ -248,7 +265,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
         caller,
         body: { [key]: item.id },
       })
-      return { status: "done", message: "Added to your dashboard." }
+      return { status: "done", message: "Added to your dashboard.", href }
     }
 
     // Checkout pays the student's whole Testkart cart, so it must hold only this item.
@@ -278,7 +295,7 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
       caller,
       body: {},
     })
-    return toPayment(res, kind, item.slug)
+    return toPayment(res, kind, item)
   } catch (e) {
     if (
       e instanceof ApiError &&
@@ -287,6 +304,12 @@ export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
       await clearToken()
       redirect(`/login?next=/${kind}/${encodeURIComponent(slug)}`)
     }
+    if (e instanceof ApiError && ALREADY_YOURS.test(e.message))
+      return {
+        status: "done",
+        message: "This is already in your account.",
+        href,
+      }
     return { status: "error", message: message(e) }
   }
 }

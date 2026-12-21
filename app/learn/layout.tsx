@@ -28,6 +28,12 @@ export default async function LearnLayout({
     liveIds: profile.liveTests.map((t) => t.id),
     productIds: profile.products.map((p) => p.id),
     bundleIds: profile.bundles ? profile.bundles.map((b) => b.id) : null,
+    series: profile.tests.map(({ id, slug, title, totalTests }) => ({
+      id,
+      slug,
+      title,
+      totalTests,
+    })),
   }
 
   return (

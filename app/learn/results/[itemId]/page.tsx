@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
 import {
   ErrorText,
@@ -11,6 +12,7 @@ import {
 } from "@/components/dash"
 import { LetterBubble } from "@/components/site/letter-bubble"
 import { Badge } from "@/components/ui/badge"
+import { buttonVariants } from "@/components/ui/button"
 import {
   Card,
   CardAction,
@@ -23,6 +25,8 @@ import { cn } from "@/lib/utils"
 import { FactGrid } from "../../_components/facts"
 import { Html } from "../../_components/html"
 import { clock, kindOf, LETTERS } from "../../_lib/portal"
+import { useScope } from "../../_lib/scope"
+import { hasSeries, seriesBackHref } from "../../_lib/series"
 import { useStudentLoad } from "../../_lib/student"
 
 type ResultItem = {
@@ -163,19 +167,24 @@ export default function ResultsPage() {
   const { itemId } = useParams<{ itemId: string }>()
   const live = useSearchParams().get("live")
   const testItemId = Number(itemId)
+  const scope = useScope()
 
-  const { data, error, loading } = useStudentLoad(
-    () =>
-      studentApi<Results>(
-        `student/test-attempts/latest-results${qs({ testItemId })}`
-      ),
-    [testItemId]
-  )
+  const { data, error, loading } = useStudentLoad(async () => {
+    const results = await studentApi<Results>(
+      `student/test-attempts/latest-results${qs({ testItemId })}`
+    )
+    const owned = live ? true : await hasSeries(results.mockTestId)
+    return { ...results, owned }
+  }, [testItemId])
 
   if (loading) return <Loading />
   if (error || !data)
     return <ErrorText>{error ?? "No result for this test yet"}</ErrorText>
 
+  const offer =
+    data.owned === false
+      ? scope.series.find((s) => s.id === data.mockTestId)
+      : undefined
   const attempted = data.results.filter((r) => r.isCorrect !== null).length
 
   return (
@@ -191,7 +200,9 @@ export default function ResultsPage() {
               <LinkButton href={`/learn/item/${testItemId}`}>
                 Take it again
               </LinkButton>
-              <LinkButton href={`/learn/test/${data.mockTestId}`}>
+              <LinkButton
+                href={seriesBackHref(scope, data.mockTestId, data.owned)}
+              >
                 Back to series
               </LinkButton>
             </>
@@ -219,6 +230,31 @@ export default function ResultsPage() {
           ]}
         />
       </Section>
+
+      {offer && (
+        <section
+          aria-labelledby="full-series"
+          className="mb-2 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-paper-test p-4 sm:p-5"
+        >
+          <div className="min-w-0 flex-1 basis-64">
+            <h2 id="full-series" className="text-xl font-bold">
+              Keep practising
+            </h2>
+            <p className="mt-1 text-base">
+              This free test is part of {offer.title}
+              {offer.totalTests && offer.totalTests > 1
+                ? `, a series of ${offer.totalTests} tests.`
+                : "."}
+            </p>
+          </div>
+          <Link
+            href={`/test/${encodeURIComponent(offer.slug)}`}
+            className={buttonVariants({ size: "lg" })}
+          >
+            See the full series
+          </Link>
+        </section>
+      )}
 
       {data.results.map((r, i) => (
         <Card key={r.questionId} size="sm">
