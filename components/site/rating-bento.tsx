@@ -1,4 +1,5 @@
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { ReviewCard, StarBars, Stars } from "@/components/site/reviews"
 import { TONES } from "@/components/site/tone"
 import type { StoreReview } from "@/lib/reviews"
@@ -20,32 +21,14 @@ const QUOTE_SPANS: Record<number, string[]> = {
   ],
 }
 
-function StatTile({
-  value,
-  label,
-  className,
-}: {
-  value: number
-  label: string
-  className?: string
-}) {
-  return (
-    <li className={cn(TILE, "justify-center gap-1", className)}>
-      <p className="text-3xl leading-tight font-bold tracking-tight tabular-nums sm:text-4xl">
-        {value.toLocaleString("en-IN")}
-      </p>
-      <p className="text-base leading-snug">{label}</p>
-    </li>
-  )
-}
-
 export function RatingBento({
   average,
   count,
   reviews,
   testsOnly,
   quotes,
-  stats,
+  follow,
+  products,
   storeName,
 }: {
   average: number
@@ -55,20 +38,14 @@ export function RatingBento({
   // Other products have ratings too, which the breakdown cannot include.
   testsOnly: boolean
   quotes: StoreReview[]
-  stats: { value: number; label: string }[]
+  follow: ReactNode
+  products: { value: number; label: string }
   storeName: string
 }) {
   const spans = QUOTE_SPANS[quotes.length] ?? []
-  const lead = cn(
-    reviews.length ? "sm:col-span-1" : "sm:col-span-2",
-    stats.length
-      ? reviews.length
-        ? "lg:col-span-2"
-        : "lg:col-span-4"
-      : reviews.length
-        ? "lg:col-span-3"
-        : "lg:col-span-6"
-  )
+  const lead = reviews.length
+    ? "sm:col-span-1 lg:col-span-2"
+    : "sm:col-span-2 lg:col-span-4"
   return (
     <section aria-labelledby="ratings">
       <h2 id="ratings" className="text-2xl font-bold tracking-[-0.01em]">
@@ -109,19 +86,22 @@ export function RatingBento({
             )}
           </li>
         )}
-        {stats.map((s, i) => (
-          <StatTile
-            key={s.label}
-            {...s}
-            className={cn(
-              i === 0
-                ? [TONES.course.paper, TONES.course.ink]
-                : [TONES.notes.paper, TONES.notes.ink],
-              "lg:col-span-2",
-              stats.length === 1 && "col-span-2 lg:row-span-2"
-            )}
-          />
-        ))}
+        <li className="col-span-2 min-w-0 sm:col-span-1 lg:col-span-2">
+          {follow}
+        </li>
+        <li
+          className={cn(
+            TILE,
+            "col-span-2 justify-center gap-1 sm:col-span-1 lg:col-span-2",
+            TONES.notes.paper,
+            TONES.notes.ink
+          )}
+        >
+          <p className="text-3xl leading-tight font-bold tracking-tight tabular-nums sm:text-4xl">
+            {products.value.toLocaleString("en-IN")}
+          </p>
+          <p className="text-base leading-snug">{products.label}</p>
+        </li>
         {quotes.map((q, i) => (
           <li key={`${q.item.id}-${q.id}`} className={cn("min-w-0", spans[i])}>
             <Link

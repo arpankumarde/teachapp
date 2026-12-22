@@ -23,6 +23,8 @@ export type Profile = {
     joinedAt?: string | null
   }
   followerCount?: number
+  // Only true when asked with that student's token.
+  isFollowing?: boolean
   courses: Item[]
   tests: Item[]
   liveTests: Item[]
@@ -93,6 +95,20 @@ export async function getProfile(slug: string) {
     `teachers/profile?teacherSlug=${encodeURIComponent(slug)}`,
     { tags: [teacherTag(slug)] }
   )
+}
+
+// The shared profile above is cached for everyone, so a student's own follow is
+// asked for separately.
+export async function getFollow(slug: string, token: string) {
+  try {
+    const p = await api<Profile>(
+      `teachers/profile?teacherSlug=${encodeURIComponent(slug)}`,
+      { token }
+    )
+    return { following: !!p.isFollowing, followers: p.followerCount ?? 0 }
+  } catch {
+    return null
+  }
 }
 
 export async function getStoreProfile(): Promise<

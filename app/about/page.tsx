@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/site/page-header"
 import { RatingBento } from "@/components/site/rating-bento"
 import { CONTAINER } from "@/components/site/shell"
 import { Avatar, AvatarImage } from "@/components/ui/avatar"
-import { getStoreProfile, shelvesOf } from "@/lib/catalog"
+import { getFollow, getStoreProfile, shelvesOf } from "@/lib/catalog"
 import { contactLinks } from "@/lib/contact-links"
 import {
   getStoreReviews,
@@ -14,8 +14,10 @@ import {
   quotesFrom,
   summaryOf,
 } from "@/lib/reviews"
+import { getToken } from "@/lib/session"
 import { socialLinks } from "@/lib/social-links"
 import { cn } from "@/lib/utils"
+import { FollowCard } from "./follow-card"
 
 export async function generateMetadata(): Promise<Metadata> {
   const { store, teacher } = await getStoreProfile()
@@ -61,23 +63,19 @@ export default async function AboutPage() {
   const items = shelves.flatMap((s) => s.items)
   const summary = summaryOf(items)
   const ratings = summary && summary.count >= MIN_RATINGS ? summary : null
-  const reviews = ratings
-    ? await getStoreReviews(profile.tests, teacher.slug)
-    : []
-  const followers = profile.followerCount ?? 0
-  const stats = [
-    ...(followers >= 50 ? [{ value: followers, label: "followers" }] : []),
-    ...(items.length > 1
-      ? [
-          {
-            value: items.length,
-            label: new Intl.ListFormat("en-GB").format(
-              shelves.map((s) => s.label.toLowerCase())
-            ),
-          },
-        ]
-      : []),
-  ]
+  const token = await getToken()
+  const [reviews, follow] = await Promise.all([
+    ratings ? getStoreReviews(profile.tests, teacher.slug) : [],
+    token ? getFollow(teacher.slug, token) : null,
+  ])
+  const followCard = (
+    <FollowCard
+      storeName={store.name}
+      signedIn={!!token}
+      following={follow?.following ?? false}
+      followers={follow?.followers ?? profile.followerCount ?? 0}
+    />
+  )
 
   return (
     <>
@@ -146,6 +144,7 @@ export default async function AboutPage() {
         </article>
 
         <aside className="flex flex-col gap-6 self-start lg:sticky lg:top-24">
+          {!ratings && followCard}
           {facts.length > 0 && (
             <dl className="flex flex-col divide-y rounded-lg border">
               {facts.map((f) => (
@@ -177,7 +176,7 @@ export default async function AboutPage() {
             </Link>
             {socials.length > 0 && (
               <div className="flex flex-col gap-2 border-t border-border pt-4">
-                <h3 className="text-base font-semibold">Follow</h3>
+                <h3 className="text-base font-semibold">On social media</h3>
                 <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
                   {socials.map((s) => (
                     <li key={s.network}>
@@ -206,7 +205,13 @@ export default async function AboutPage() {
             reviews={reviews.length >= MIN_RATINGS ? reviews : []}
             testsOnly={summaryOf(profile.tests)?.count !== ratings.count}
             quotes={quotesFrom(reviews)}
-            stats={stats}
+            follow={followCard}
+            products={{
+              value: items.length,
+              label: new Intl.ListFormat("en-GB").format(
+                shelves.map((s) => s.label.toLowerCase())
+              ),
+            }}
             storeName={store.name}
           />
         </div>
