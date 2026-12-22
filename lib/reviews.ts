@@ -86,26 +86,46 @@ export function summaryOf(items: Item[]): RatingSummary | null {
   return count ? { average: total / count, count } : null
 }
 
+// Below this many ratings an average says too little to put on show.
+export const MIN_RATINGS = 5
+
+const REVIEW_SOURCES = 40
 const QUOTE_SOURCES = 20
 const QUOTES = 3
 
-// Written praise for the home page, from the most-reviewed test series.
-export async function getStoreQuotes(
+export type StoreReview = Review & { item: Item }
+
+// Reviews from the store's most-reviewed test series.
+export async function getStoreReviews(
   tests: Item[],
-  teacherSlug: string
-): Promise<(Review & { item: Item })[]> {
+  teacherSlug: string,
+  limit = REVIEW_SOURCES
+): Promise<StoreReview[]> {
   const sources = tests
     .filter((t) => (t.reviewsCount ?? 0) > 0)
     .sort((a, b) => (b.reviewsCount ?? 0) - (a.reviewsCount ?? 0))
-    .slice(0, QUOTE_SOURCES)
+    .slice(0, limit)
   const lists = await Promise.all(
     sources.map(async (item) =>
       (await getTestReviews(item.id, teacherSlug)).map((r) => ({ ...r, item }))
     )
   )
-  return lists
-    .flat()
-    .filter((r) => r.rating >= 4 && (r.text?.length ?? 0) >= 20)
+  return lists.flat()
+}
+
+// At least three words, so "Okkkkkkkk" is never picked as praise.
+function quotable(text: string | null) {
+  return !!text && text.length >= 20 && text.split(/\s+/).length >= 3
+}
+
+export function quotesFrom(reviews: StoreReview[]) {
+  return reviews
+    .filter((r) => r.rating >= 4 && quotable(r.text))
     .sort((a, b) => (b.text?.length ?? 0) - (a.text?.length ?? 0))
     .slice(0, QUOTES)
+}
+
+// Written praise for the home page.
+export async function getStoreQuotes(tests: Item[], teacherSlug: string) {
+  return quotesFrom(await getStoreReviews(tests, teacherSlug, QUOTE_SOURCES))
 }

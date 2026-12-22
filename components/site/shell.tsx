@@ -1,8 +1,19 @@
+import type { ComponentType } from "react"
 import Link from "next/link"
+import {
+  FaFacebookF,
+  FaInstagram,
+  FaLinkedinIn,
+  FaTelegram,
+  FaXTwitter,
+  FaYoutube,
+} from "react-icons/fa6"
 import { logout } from "@/app/actions"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { PLATFORM_COMPANY } from "@/lib/legal"
+import type { SocialNetwork } from "@/lib/catalog"
+import { poweredByUrl } from "@/lib/hosts"
+import type { SocialLink } from "@/lib/social-links"
 import { cn } from "@/lib/utils"
 import { NavLinks } from "./nav-links"
 
@@ -121,15 +132,56 @@ function FooterColumn({ title, links }: { title: string; links: NavItem[] }) {
   )
 }
 
+const SOCIAL_ICONS: Record<
+  SocialNetwork,
+  ComponentType<{ className?: string }>
+> = {
+  youtube: FaYoutube,
+  instagram: FaInstagram,
+  telegram: FaTelegram,
+  facebook: FaFacebookF,
+  twitter: FaXTwitter,
+  linkedin: FaLinkedinIn,
+}
+
+function FooterSocials({ links }: { links: SocialLink[] }) {
+  if (!links.length) return null
+  return (
+    <ul aria-label="Social links" className="mt-1 flex flex-wrap gap-2">
+      {links.map(({ network, label, href }) => {
+        const Icon = SOCIAL_ICONS[network]
+        return (
+          <li key={network}>
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={label}
+              title={label}
+              className="flex size-10 items-center justify-center rounded-lg border border-footer-line text-footer-muted outline-none hover:border-footer-muted hover:text-background focus-visible:ring-3 focus-visible:ring-footer-muted"
+            >
+              <Icon className="size-5" aria-hidden />
+            </a>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export function SiteFooter({
   brand,
   browse,
   policies,
+  socials,
+  host,
   signedIn,
 }: {
   brand: Brand
   browse: NavItem[]
   policies: NavItem[]
+  socials: SocialLink[]
+  host: string
   signedIn: boolean
 }) {
   const account: NavItem[] = [
@@ -139,6 +191,10 @@ export function SiteFooter({
     { href: "/about", label: "About" },
     { href: "/contact", label: "Contact" },
   ]
+  const year = new Date().toLocaleDateString("en-GB", {
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  })
 
   return (
     <footer className="bg-foreground text-background">
@@ -158,6 +214,7 @@ export function SiteFooter({
               {brand.tagline}
             </p>
           )}
+          <FooterSocials links={socials} />
         </div>
         <FooterColumn title="Browse" links={browse} />
         <FooterColumn title="Your account" links={account} />
@@ -170,8 +227,20 @@ export function SiteFooter({
             "flex flex-col gap-1 py-4 text-sm text-footer-muted sm:flex-row sm:justify-between"
           )}
         >
-          <p>Payments and invoices by {PLATFORM_COMPANY}.</p>
-          <p>Powered by TeachApp</p>
+          <p>
+            &copy; {year} {brand.name}
+          </p>
+          <p>
+            Powered by{" "}
+            <a
+              href={poweredByUrl(host)}
+              target="_blank"
+              rel="noopener"
+              className="rounded-sm font-medium underline underline-offset-4 outline-none hover:text-background focus-visible:ring-3 focus-visible:ring-footer-muted"
+            >
+              TeachApp
+            </a>
+          </p>
         </div>
       </div>
     </footer>

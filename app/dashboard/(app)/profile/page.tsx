@@ -46,6 +46,7 @@ type Social = {
   linkedin?: string
   instagram?: string
   youtube?: string
+  telegram?: string
 }
 
 type User = {
@@ -79,6 +80,7 @@ const SOCIAL_KEYS = [
   "linkedin",
   "instagram",
   "youtube",
+  "telegram",
 ] as const
 
 function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {

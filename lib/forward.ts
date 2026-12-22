@@ -13,7 +13,7 @@ const STUDENT =
   /^(student\/(test-item|course|test-attempts)\/[a-z-]+|student\/(enrolled-tests|enrolled-courses|bundles\/enrolled)|student\/shop\/(files|purchases|download)|reader\/(info|page)|files\/pdf-proxy|live-tests\/(details|leaderboard)|orders\/(list|details)|auth\/session)$/
 
 const ONE_ON_ONE =
-  /^(mentorship\/(purchase|packages\/[a-z-]+|bookings\/[a-z-]+|credits\/schedule|classroom\/(details|join))|payment\/cashfree\/verify)$/
+  /^(mentorship\/(purchase|packages\/[a-z-]+|bookings\/[a-z-]+|credits\/schedule|classroom\/(details|join|leave))|payment\/cashfree\/verify)$/
 
 const TEACHER =
   /^(teacher|mentorship|payment\/payu\/recurring|payment\/payu\/subscription|upload|upload-limits|exams|exam-subjects|files|auth\/session|auth\/send_otp|auth\/verify_otp|auth\/send-email-otp|auth\/verify-email-otp|tests\/details|courses\/details|live-tests\/details|shop\/details|bundles\/details|reviews)(\/|$)/

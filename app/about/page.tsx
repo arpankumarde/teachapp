@@ -3,45 +3,33 @@ import Link from "next/link"
 import { ContactList } from "@/components/site/contact-list"
 import { JsonLd } from "@/components/site/json-ld"
 import { PageHeader } from "@/components/site/page-header"
+import { RatingBento } from "@/components/site/rating-bento"
 import { CONTAINER } from "@/components/site/shell"
 import { Avatar, AvatarImage } from "@/components/ui/avatar"
-import { getStoreProfile, type SocialNetwork } from "@/lib/catalog"
-import { contactLinks, safeUrl } from "@/lib/contact-links"
+import { getStoreProfile, shelvesOf } from "@/lib/catalog"
+import { contactLinks } from "@/lib/contact-links"
+import {
+  getStoreReviews,
+  MIN_RATINGS,
+  quotesFrom,
+  summaryOf,
+} from "@/lib/reviews"
+import { socialLinks } from "@/lib/social-links"
 import { cn } from "@/lib/utils"
-
-const NETWORKS: Record<SocialNetwork, string> = {
-  youtube: "YouTube",
-  instagram: "Instagram",
-  facebook: "Facebook",
-  twitter: "X (Twitter)",
-  linkedin: "LinkedIn",
-}
-
-function networkName(key: string) {
-  return (
-    NETWORKS[key as SocialNetwork] ?? key.charAt(0).toUpperCase() + key.slice(1)
-  )
-}
 
 export async function generateMetadata(): Promise<Metadata> {
   const { store, teacher } = await getStoreProfile()
   return {
     title: "About",
-    description:
-      teacher.tagline ?? `About ${store.name} and its teacher.`,
+    description: teacher.tagline ?? `About ${store.name} and its teacher.`,
     alternates: { canonical: "/about" },
   }
 }
 
 export default async function AboutPage() {
-  const { store, teacher } = await getStoreProfile()
-  const socials = Object.entries(teacher.socialLinks ?? {})
-    .map(([key, value]) => ({
-      key,
-      label: networkName(key),
-      url: safeUrl(value),
-    }))
-    .filter((s): s is { key: string; label: string; url: URL } => !!s.url)
+  const profile = await getStoreProfile()
+  const { store, teacher } = profile
+  const socials = socialLinks(teacher.socialLinks)
 
   const contact = contactLinks({
     ...store.contact,
@@ -69,6 +57,28 @@ export default async function AboutPage() {
 
   const expertise = teacher.expertiseAreas?.filter(Boolean) ?? []
 
+  const shelves = shelvesOf(profile)
+  const items = shelves.flatMap((s) => s.items)
+  const summary = summaryOf(items)
+  const ratings = summary && summary.count >= MIN_RATINGS ? summary : null
+  const reviews = ratings
+    ? await getStoreReviews(profile.tests, teacher.slug)
+    : []
+  const followers = profile.followerCount ?? 0
+  const stats = [
+    ...(followers >= 50 ? [{ value: followers, label: "followers" }] : []),
+    ...(items.length > 1
+      ? [
+          {
+            value: items.length,
+            label: new Intl.ListFormat("en-GB").format(
+              shelves.map((s) => s.label.toLowerCase())
+            ),
+          },
+        ]
+      : []),
+  ]
+
   return (
     <>
       <JsonLd
@@ -80,7 +90,7 @@ export default async function AboutPage() {
           logo: store.avatarUrl ?? undefined,
           email: store.contact.email ?? undefined,
           telephone: store.contact.phone ?? undefined,
-          sameAs: socials.map((s) => s.url.toString()),
+          sameAs: socials.map((s) => s.href),
         }}
       />
 
@@ -170,9 +180,9 @@ export default async function AboutPage() {
                 <h3 className="text-base font-semibold">Follow</h3>
                 <ul className="flex flex-wrap gap-x-4 gap-y-1.5">
                   {socials.map((s) => (
-                    <li key={s.key}>
+                    <li key={s.network}>
                       <a
-                        href={s.url.toString()}
+                        href={s.href}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="rounded-sm text-base font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
@@ -187,6 +197,20 @@ export default async function AboutPage() {
           </section>
         </aside>
       </div>
+
+      {ratings && (
+        <div className={cn(CONTAINER, "pt-12")}>
+          <RatingBento
+            average={ratings.average}
+            count={ratings.count}
+            reviews={reviews.length >= MIN_RATINGS ? reviews : []}
+            testsOnly={summaryOf(profile.tests)?.count !== ratings.count}
+            quotes={quotesFrom(reviews)}
+            stats={stats}
+            storeName={store.name}
+          />
+        </div>
+      )}
     </>
   )
 }

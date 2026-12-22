@@ -31,7 +31,7 @@ export type Profile = {
 }
 
 export type SocialNetwork =
-  "youtube" | "instagram" | "facebook" | "twitter" | "linkedin"
+  "youtube" | "instagram" | "telegram" | "facebook" | "twitter" | "linkedin"
 
 export type Section = {
   kind: Kind

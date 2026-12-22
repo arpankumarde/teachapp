@@ -27,6 +27,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { freeShelvesOf, getProfile, shelvesOf } from "@/lib/catalog"
 import { getStorePages } from "@/lib/policies"
 import { getUser } from "@/lib/session"
+import { socialLinks } from "@/lib/social-links"
 import { getStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -195,6 +196,8 @@ export default async function RootLayout({
                   brand={brand}
                   browse={browse}
                   policies={policies}
+                  socials={socialLinks(site?.profile?.teacher.socialLinks)}
+                  host={site ? new URL(site.store.origin).host : "teachapp"}
                   signedIn={!!user}
                 />
               }

@@ -24,7 +24,7 @@ import {
   shelvesOf,
 } from "@/lib/catalog"
 import { flags } from "@/lib/flags"
-import { getStoreQuotes, summaryOf } from "@/lib/reviews"
+import { getStoreQuotes, MIN_RATINGS, summaryOf } from "@/lib/reviews"
 import { getOfferings } from "@/lib/live-server"
 import { cn } from "@/lib/utils"
 
@@ -109,7 +109,7 @@ export default async function Home() {
   const subjects = (teacher.expertiseAreas ?? []).slice(0, 8)
 
   const ratings = summaryOf(shelves.flatMap((s) => s.items))
-  if (ratings && ratings.count >= 5)
+  if (ratings && ratings.count >= MIN_RATINGS)
     trust.unshift({
       icon: Star,
       text: `${ratings.average.toFixed(1)} average from ${ratings.count.toLocaleString("en-IN")} ratings`,

@@ -13,6 +13,14 @@ export const LANDING_URL =
 
 export const TESTKART_WEB_URL = "https://testkart.in"
 
+export function poweredByUrl(storeHost: string) {
+  const url = new URL(LANDING_URL)
+  url.searchParams.set("utm_source", storeHost)
+  url.searchParams.set("utm_medium", "store_footer")
+  url.searchParams.set("utm_campaign", "powered_by")
+  return url.toString()
+}
+
 const RESERVED = new Set([
   "app",
   "www",

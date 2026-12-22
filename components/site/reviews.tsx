@@ -99,6 +99,37 @@ export function ReviewCard({
   )
 }
 
+export function StarBars({ reviews }: { reviews: Review[] }) {
+  const bars = [5, 4, 3, 2, 1].map((star) => ({
+    star,
+    n: reviews.filter((r) => r.rating === star).length,
+  }))
+  return (
+    <ul className="flex flex-col gap-1.5" aria-label="Ratings by stars">
+      {bars.map(({ star, n }) => (
+        <li
+          key={star}
+          className="grid grid-cols-[2.25rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm"
+        >
+          <span className="inline-flex items-center gap-1 font-medium tabular-nums">
+            {star}
+            <Star className="size-3.5 fill-star text-star" aria-hidden />
+          </span>
+          <span className="h-2 overflow-hidden rounded-full bg-muted">
+            <span
+              className="block h-full rounded-full bg-primary"
+              style={{ width: `${(n / reviews.length) * 100}%` }}
+            />
+          </span>
+          <span className="text-end text-muted-foreground tabular-nums">
+            {n}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function ReviewsSection({
   reviews,
   average,
@@ -118,10 +149,6 @@ export function ReviewsSection({
       : null)
   if (!total || mean === null) return null
 
-  const bars = [5, 4, 3, 2, 1].map((star) => ({
-    star,
-    n: reviews.filter((r) => r.rating === star).length,
-  }))
   const written = reviews
     .filter((r) => r.text || r.reply)
     .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
@@ -152,30 +179,7 @@ export function ReviewsSection({
             {total.toLocaleString("en-IN")} {total === 1 ? "rating" : "ratings"}
           </p>
         </div>
-        {reviews.length > 0 && (
-          <ul className="flex flex-col gap-1.5" aria-label="Ratings by stars">
-            {bars.map(({ star, n }) => (
-              <li
-                key={star}
-                className="grid grid-cols-[2.25rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm"
-              >
-                <span className="inline-flex items-center gap-1 font-medium tabular-nums">
-                  {star}
-                  <Star className="size-3.5 fill-star text-star" aria-hidden />
-                </span>
-                <span className="h-2 overflow-hidden rounded-full bg-muted">
-                  <span
-                    className="block h-full rounded-full bg-primary"
-                    style={{ width: `${(n / reviews.length) * 100}%` }}
-                  />
-                </span>
-                <span className="text-end text-muted-foreground tabular-nums">
-                  {n}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {reviews.length > 0 && <StarBars reviews={reviews} />}
       </div>
 
       {written.length > 0 ? (
