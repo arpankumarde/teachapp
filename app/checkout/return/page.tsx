@@ -3,6 +3,7 @@ import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { itemHref, type OrderDetails } from "@/app/learn/_lib/orders"
 import { CONTAINER } from "@/components/site/shell"
+import { ReportPurchase } from "@/components/site/store-trackers"
 import { TONES } from "@/components/site/tone"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { api, ApiError } from "@/lib/api"
@@ -26,6 +27,11 @@ function outcomeOf(status: string | null | undefined): Outcome {
   if (status === "refunded") return "refunded"
   if (status === "failed" || status === "cancelled") return "failed"
   return "pending"
+}
+
+function productId(i: OrderDetails["items"][number]) {
+  const id = i.courseId ?? i.mockTestId ?? i.digitalProductId ?? i.bundleId
+  return `${i.itemType}-${id ?? i.orderItemId}`
 }
 
 const COPY: Record<Outcome, { title: string; body: string }> = {
@@ -121,6 +127,20 @@ export default async function CheckoutReturnPage({
 
   return (
     <div data-flush className={cn("h-full bg-(--band)", TONES[kind].band)}>
+      {outcome === "paid" && details && store.tracking && (
+        <ReportPurchase
+          tracking={store.tracking}
+          purchase={{
+            orderId: details.id,
+            value: Number(details.totalAmount),
+            items: details.items.map((i) => ({
+              id: productId(i),
+              name: i.title,
+              price: Number(i.priceAtPurchase),
+            })),
+          }}
+        />
+      )}
       <div className={cn(CONTAINER, "py-10 sm:py-16")}>
         <div className="max-w-2xl">
           <h1 className="text-[clamp(2rem,5vw,3.25rem)] leading-[1.05] font-bold tracking-[-0.02em] text-balance">

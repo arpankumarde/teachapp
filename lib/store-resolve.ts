@@ -7,6 +7,7 @@ import {
   TESTKART_WEB_URL,
 } from "./hosts"
 import { cacheDel, cacheGet, cacheSet } from "./redis"
+import { trackingOf, type Tracking } from "./tracking"
 
 // Which store a host belongs to, and what a visitor gets there (PLAN.md section 4).
 // Imported by proxy.ts, so nothing here may read request-scoped APIs.
@@ -43,6 +44,8 @@ export type Store = {
   contact: Contact
   // Uploaded by the teacher into stores.branding.banners. Empty until they do.
   banners: Banner[]
+  // Missing on entries cached by an older release.
+  tracking?: Tracking
 }
 
 export type Resolution =
@@ -286,6 +289,7 @@ function liveStore(row: Row): Resolution {
       tagline: row.tagline,
       contact: contactOf(row),
       banners: bannersOf(row.branding),
+      tracking: trackingOf(row.settings),
     },
   }
 }

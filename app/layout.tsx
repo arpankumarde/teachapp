@@ -22,6 +22,7 @@ import {
   type Brand,
   type NavItem,
 } from "@/components/site/shell"
+import { StoreTrackers } from "@/components/site/store-trackers"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { freeShelvesOf, getProfile, shelvesOf } from "@/lib/catalog"
@@ -185,6 +186,9 @@ export default async function RootLayout({
     >
       <body className="min-h-dvh">
         <ClientContext />
+        {site?.store.tracking && (
+          <StoreTrackers tracking={site.store.tracking} />
+        )}
         <TooltipProvider>
           <Toaster>
             <SiteChrome
