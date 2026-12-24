@@ -1,3 +1,4 @@
+import { ShoppingCart } from "lucide-react"
 import type { ComponentType } from "react"
 import Link from "next/link"
 import {
@@ -59,10 +60,12 @@ export function SiteHeader({
   brand,
   nav,
   signedIn,
+  cartCount,
 }: {
   brand: Brand
   nav: NavItem[]
   signedIn: boolean
+  cartCount: number
 }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
@@ -74,6 +77,25 @@ export function SiteHeader({
           aria-label="Store"
         />
         <div className="flex shrink-0 items-center gap-1">
+          <Link
+            href="/cart"
+            prefetch={false}
+            aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "icon-lg" }),
+              "relative"
+            )}
+          >
+            <ShoppingCart className="size-5" aria-hidden />
+            {cartCount > 0 && (
+              <span
+                aria-hidden
+                className="absolute end-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs leading-none font-bold text-primary-foreground tabular-nums"
+              >
+                {cartCount}
+              </span>
+            )}
+          </Link>
           {signedIn ? (
             <>
               <Link

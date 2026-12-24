@@ -8,22 +8,17 @@ import {
   getStoreItem,
   KINDS,
   learnHref,
-  type Item,
   type Kind,
 } from "@/lib/catalog"
-import type { CheckoutSession } from "@/lib/cashfree"
+import { checkoutPath, signInPath } from "@/lib/checkout"
+import { isAuthError } from "@/lib/error-text"
 import { flags } from "@/lib/flags"
 import { clearToken, getToken, safeNext, setToken } from "@/lib/session"
-import { getStore } from "@/lib/store"
 
-export type PayuFields = Record<string, string> & { payuUrl: string }
-
-export type BuyState =
+export type ClaimState =
   | { status: "idle" }
-  | { status: "error"; message: string; cartConflict?: string[] }
+  | { status: "error"; message: string }
   | { status: "done"; message: string; href: string }
-  | { status: "pay"; payu: PayuFields }
-  | { status: "cashfree"; session: CheckoutSession }
 
 export type OtpMethod = "mobile" | "email"
 
@@ -141,168 +136,65 @@ export async function logout() {
   redirect("/")
 }
 
-type CartItem = {
-  cartItemId: number
-  type: "test" | "course" | "digitalProduct"
-  mockTestId?: number
-  courseId?: number
-  digitalProductId?: number
-  title: string
-}
-
-const CART_KEY: Partial<
-  Record<Kind, "mockTestId" | "courseId" | "digitalProductId">
-> = {
-  test: "mockTestId",
-  course: "courseId",
-  notes: "digitalProductId",
-}
-
-const FREE_ENDPOINT: Partial<Record<Kind, string>> = {
-  test: "tests/enroll-free",
-  course: "courses/enroll-free",
-  notes: "shop/enroll-free",
-}
-
-// Testkart answers a purchase with PayU's form fields, a Cashfree session, or "free" when
-// offers leave nothing to pay (that order is already completed).
-type PurchaseResult = Partial<PayuFields> & {
-  gateway?: string
-  isFree?: boolean
-  paymentData?: PayuFields
-  cashfree?: CheckoutSession
-}
-
-async function toPayment(
-  raw: unknown,
-  kind: Kind,
-  item: Item
-): Promise<BuyState> {
-  const res = raw as PurchaseResult
-  if (res.isFree || res.gateway === "free")
-    return {
-      status: "done",
-      message: "Added to your dashboard.",
-      href: learnHref(kind, item),
-    }
-  if (res.cashfree) return { status: "cashfree", session: res.cashfree }
-
-  const payu = { ...(res.paymentData ?? res) } as PayuFields
-  delete payu.gateway
-  const store = await getStore()
-  if (!payu.payuUrl || !payu.hash || !store) {
-    return {
-      status: "error",
-      message: "The payment page could not be opened. Please try again.",
-    }
-  }
-  // PayU's hash does not cover the return addresses, so the student comes back to this store.
-  const back = `${store.origin}/checkout/payu/${kind}/${encodeURIComponent(item.slug)}`
-  return {
-    status: "pay",
-    payu: { ...payu, surl: back, furl: back },
-  }
+const FREE_ENDPOINT: Record<Kind, { path: string; id: string }> = {
+  test: { path: "tests/enroll-free", id: "mockTestId" },
+  course: { path: "courses/enroll-free", id: "courseId" },
+  notes: { path: "shop/enroll-free", id: "digitalProductId" },
+  live: { path: "live-tests/enroll", id: "liveTestId" },
+  bundle: { path: "bundles/purchase", id: "bundleId" },
 }
 
 // How Testkart refuses an item the student already has.
 const ALREADY_YOURS =
   /^you (are already enrolled in|have already downloaded|already have) this/i
 
-export async function buy(_: BuyState, form: FormData): Promise<BuyState> {
+// Paid items go through app/checkout/actions.ts instead.
+export async function claimFree(
+  _: ClaimState,
+  form: FormData
+): Promise<ClaimState> {
   const kind = String(form.get("kind")) as Kind
   const slug = String(form.get("slug"))
-  const clearCart = form.get("clearCart") === "1"
   if (!KINDS.includes(kind)) return { status: "error", message: "Unknown item" }
 
+  const productPath = `/${kind}/${encodeURIComponent(slug)}`
   const token = await getToken()
-  if (!token) redirect(`/login?next=/${kind}/${encodeURIComponent(slug)}`)
+  if (!token) redirect(signInPath(productPath))
 
   const { item } = await getStoreItem(kind, slug)
-  // Orders record the address and device they come from.
-  const caller = await getCaller()
-  const free = effectivePrice(item) === 0
+  if (effectivePrice(item) > 0) redirect(checkoutPath({ kind, slug }))
   const href = learnHref(kind, item)
 
   try {
-    if (kind === "live") {
-      if (free) {
-        await api("live-tests/enroll", {
-          method: "POST",
-          token,
-          caller,
-          body: { liveTestId: item.id },
-        })
-        return {
-          status: "done",
-          message: "You are registered for this live test.",
-          href,
-        }
+    const free = FREE_ENDPOINT[kind]
+    const res = await api<{ hash?: string; cashfree?: unknown } | null>(
+      free.path,
+      {
+        method: "POST",
+        token,
+        // Orders record the address and device they come from.
+        caller: await getCaller(),
+        body: { [free.id]: item.id },
       }
-      const res = await api("live-tests/purchase", {
-        method: "POST",
-        token,
-        caller,
-        body: { liveTestId: item.id },
-      })
-      return toPayment(res, kind, item)
-    }
-
-    if (kind === "bundle") {
-      const res = await api("bundles/purchase", {
-        method: "POST",
-        token,
-        caller,
-        body: { bundleId: item.id },
-      })
-      return toPayment(res, kind, item)
-    }
-
-    const key = CART_KEY[kind]!
-    if (free) {
-      await api(FREE_ENDPOINT[kind]!, {
-        method: "POST",
-        token,
-        caller,
-        body: { [key]: item.id },
-      })
-      return { status: "done", message: "Added to your dashboard.", href }
-    }
-
-    // Checkout pays the student's whole Testkart cart, so it must hold only this item.
-    const cart = await api<{ items: CartItem[] }>("cart/items", { token })
-    const others = cart.items.filter((c) => c[key] !== item.id)
-    if (others.length && !clearCart) {
+    )
+    // A bundle that stopped being free since this page was cached answers with a payment.
+    if (res?.hash || res?.cashfree)
       return {
         status: "error",
-        message:
-          "Your cart has other items. Remove them to pay for this one on its own.",
-        cartConflict: others.map((o) => o.title),
+        message: "The price has changed. Reload the page and try again.",
       }
+    return {
+      status: "done",
+      message:
+        kind === "live"
+          ? "You are registered for this live test."
+          : "Added to your dashboard.",
+      href,
     }
-    for (const o of others) {
-      await api("cart/remove", {
-        method: "POST",
-        token,
-        body: { cartItemId: o.cartItemId },
-      })
-    }
-    if (others.length === cart.items.length) {
-      await api("cart/add", { method: "POST", token, body: { [key]: item.id } })
-    }
-    const res = await api("payment/payu/initiate", {
-      method: "POST",
-      token,
-      caller,
-      body: {},
-    })
-    return toPayment(res, kind, item)
   } catch (e) {
-    if (
-      e instanceof ApiError &&
-      (e.status === 401 || /not authenticated|jwt/i.test(e.message))
-    ) {
+    if (e instanceof ApiError && isAuthError(e.status, e.message)) {
       await clearToken()
-      redirect(`/login?next=/${kind}/${encodeURIComponent(slug)}`)
+      redirect(signInPath(productPath))
     }
     if (e instanceof ApiError && ALREADY_YOURS.test(e.message))
       return {

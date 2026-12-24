@@ -3,6 +3,11 @@
 export type Kind = "course" | "test" | "live" | "notes" | "bundle"
 export const KINDS: Kind[] = ["course", "test", "live", "notes", "bundle"]
 
+// Bundles and live tests are paid for on their own (Testkart's helpers/storeCheckoutPricing).
+export function isCartKind(kind: Kind) {
+  return kind === "test" || kind === "course" || kind === "notes"
+}
+
 export type Item = {
   id: number
   slug: string
@@ -45,7 +50,12 @@ export function effectivePrice(item: Item) {
 }
 
 export function rupees(n: number) {
-  return n === 0 ? "Free" : `₹${n.toLocaleString("en-IN")}`
+  if (n === 0) return "Free"
+  const digits = n % 1 ? 2 : 0
+  return `₹${n.toLocaleString("en-IN", {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })}`
 }
 
 export function listPrice(item: Item) {

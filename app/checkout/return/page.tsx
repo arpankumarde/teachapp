@@ -2,13 +2,25 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import { itemHref, type OrderDetails } from "@/app/learn/_lib/orders"
+import { ForgetBought } from "@/components/checkout/remove-item"
 import { CONTAINER } from "@/components/site/shell"
 import { ReportPurchase } from "@/components/site/store-trackers"
 import { TONES } from "@/components/site/tone"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { api, ApiError } from "@/lib/api"
+import { readCartRefs, sameRef } from "@/lib/cart"
+import {
+  checkoutPath,
+  fromSegments,
+  returnPath,
+  returnQuery,
+  signInPath,
+  writeRefs,
+  type PaidWith,
+  type Ref,
+} from "@/lib/checkout"
 import { isAuthError } from "@/lib/error-text"
-import { KINDS, rupees, type Kind } from "@/lib/product"
+import { rupees } from "@/lib/product"
 import { getToken } from "@/lib/session"
 import { requireStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -34,9 +46,18 @@ function productId(i: OrderDetails["items"][number]) {
   return `${i.itemType}-${id ?? i.orderItemId}`
 }
 
+function boughtRefs(items: OrderDetails["items"]): Ref[] {
+  return items.flatMap((i): Ref[] => {
+    if (i.courseId) return [{ kind: "course", id: i.courseId }]
+    if (i.mockTestId) return [{ kind: "test", id: i.mockTestId }]
+    if (i.digitalProductId) return [{ kind: "notes", id: i.digitalProductId }]
+    return []
+  })
+}
+
 const COPY: Record<Outcome, { title: string; body: string }> = {
   paid: {
-    title: "Payment received",
+    title: "Your order is complete",
     body: "Your purchase is in your dashboard, ready to open.",
   },
   failed: {
@@ -62,24 +83,27 @@ export default async function CheckoutReturnPage({
     const v = params[key]
     return typeof v === "string" ? v : ""
   }
-  const kind = read("kind") as Kind
-  const slug = read("slug")
-  const txnid = read("txnid")
-  const order = Number(read("order"))
-  const byOrder = Number.isInteger(order) && order > 0
-  if (!KINDS.includes(kind) || !slug) notFound()
+  const from = fromSegments(
+    read("from") === "cart" ? ["cart"] : [read("kind"), read("slug")]
+  )
+  if (!from) notFound()
 
-  const productHref = `/${kind}/${encodeURIComponent(slug)}`
-  if (!txnid && !byOrder) redirect(productHref)
+  // PayU orders are named by transaction id, Cashfree ones by order id. An order the
+  // offers covered in full ("free") had no payment to confirm.
+  const number = (key: string) =>
+    /^[1-9]\d{0,11}$/.test(read(key)) ? read(key) : ""
+  const [txnid, order, free] = [read("txnid"), number("order"), number("free")]
+  const paid: PaidWith | null = order
+    ? { order }
+    : free
+      ? { free }
+      : txnid
+        ? { txnid }
+        : null
+  if (!paid) redirect(checkoutPath(from))
 
-  const query = {
-    kind,
-    slug,
-    ...(byOrder ? { order: String(order) } : { txnid }),
-  }
-  const signIn = `/login?next=${encodeURIComponent(
-    `/checkout/return?${new URLSearchParams(query)}`
-  )}`
+  const query = returnQuery(from, paid)
+  const signIn = signInPath(returnPath(from, paid))
   const token = await getToken()
   if (!token) redirect(signIn)
 
@@ -87,18 +111,19 @@ export default async function CheckoutReturnPage({
   let details: OrderDetails | null = null
   let signedOut = false
   try {
-    // PayU orders are named by transaction id, Cashfree ones by order id.
-    verified = byOrder
-      ? await api<Verified>("payment/cashfree/verify", {
-          method: "POST",
-          token,
-          body: { orderId: order },
-        })
-      : await api<Verified>("payment/payu/verify-and-complete", {
-          method: "POST",
-          token,
-          body: { txnid },
-        })
+    verified = free
+      ? { orderId: Number(free), orderStatus: null }
+      : order
+        ? await api<Verified>("payment/cashfree/verify", {
+            method: "POST",
+            token,
+            body: { orderId: Number(order) },
+          })
+        : await api<Verified>("payment/payu/verify-and-complete", {
+            method: "POST",
+            token,
+            body: { txnid },
+          })
     if (verified.orderId)
       details = await api<OrderDetails>(
         `orders/details?id=${verified.orderId}`,
@@ -115,10 +140,16 @@ export default async function CheckoutReturnPage({
   const outcome =
     settled === "pending" ? outcomeOf(verified?.orderStatus) : settled
   const copy = COPY[outcome]
+  const single = details?.items.length === 1 ? details.items[0] : null
   const openHref =
-    kind === "live"
-      ? `/learn/live/${encodeURIComponent(slug)}`
-      : ((details?.items[0] && itemHref(details.items[0])) ?? "/learn")
+    from !== "cart" && from.kind === "live"
+      ? `/learn/live/${encodeURIComponent(from.slug)}`
+      : ((single && itemHref(single)) ?? "/learn")
+  const cart = outcome === "paid" && details ? await readCartRefs() : []
+  const bought = boughtRefs(details?.items ?? []).filter((r) =>
+    cart.some(sameRef(r))
+  )
+  const tone = TONES[from === "cart" ? "test" : from.kind]
   const primary = cn(buttonVariants({ size: "lg" }), "h-12 px-6 text-base")
   const secondary = cn(
     buttonVariants({ variant: "outline", size: "lg" }),
@@ -126,7 +157,8 @@ export default async function CheckoutReturnPage({
   )
 
   return (
-    <div data-flush className={cn("h-full bg-(--band)", TONES[kind].band)}>
+    <div data-flush className={cn("h-full bg-(--band)", tone.band)}>
+      {bought.length > 0 && <ForgetBought items={writeRefs(bought)} />}
       {outcome === "paid" && details && store.tracking && (
         <ReportPurchase
           tracking={store.tracking}
@@ -154,7 +186,10 @@ export default async function CheckoutReturnPage({
           {details && (
             <dl className="mt-8 divide-y divide-sheet-line rounded-lg border border-sheet-line bg-card px-4 text-base sm:px-5">
               {[
-                ["Item", details.items.map((i) => i.title).join(", ")],
+                [
+                  details.items.length === 1 ? "Item" : "Items",
+                  details.items.map((i) => i.title).join(", "),
+                ],
                 [
                   outcome === "paid" ? "Paid" : "Amount",
                   rupees(details.totalAmount),
@@ -174,11 +209,11 @@ export default async function CheckoutReturnPage({
           <div className="mt-8 flex flex-wrap gap-3">
             {outcome === "paid" && (
               <Link href={openHref} className={primary}>
-                Open it now
+                {single ? "Open it now" : "Go to my dashboard"}
               </Link>
             )}
             {outcome === "failed" && (
-              <Link href={productHref} className={primary}>
+              <Link href={checkoutPath(from)} className={primary}>
                 Try again
               </Link>
             )}
@@ -206,7 +241,9 @@ export default async function CheckoutReturnPage({
           {outcome !== "paid" && (
             <p className="mt-6 text-base text-muted-foreground">
               Money taken but nothing here? Contact {store.name} with{" "}
-              {details ? `order #${details.id}` : `reference ${txnid || order}`}
+              {details
+                ? `order #${details.id}`
+                : `reference ${txnid || order || free}`}
               .
             </p>
           )}

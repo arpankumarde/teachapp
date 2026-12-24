@@ -12,7 +12,8 @@ import {
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { BuyButton } from "@/components/buy-button"
+import { AddToCart } from "@/components/add-to-cart"
+import { ClaimButton } from "@/components/claim-button"
 import { JsonLd } from "@/components/site/json-ld"
 import { NotesPreview } from "@/components/site/notes-preview"
 import {
@@ -28,12 +29,14 @@ import { SectionBadge, SectionIcon } from "@/components/site/section-icon"
 import { ShareButton } from "@/components/site/share-button"
 import { CONTAINER } from "@/components/site/shell"
 import { TONES } from "@/components/site/tone"
+import { readCartRefs, sameRef } from "@/lib/cart"
 import {
   descriptionOf,
   effectivePrice,
   factsOf,
   freeSampleOf,
   getStoreItem,
+  isCartKind,
   itemsOf,
   KIND_NOUN,
   KINDS,
@@ -44,6 +47,7 @@ import {
   SECTIONS,
   type Kind,
 } from "@/lib/catalog"
+import { checkoutPath } from "@/lib/checkout"
 import { getItemDetails, type ContentRow } from "@/lib/details"
 import { bundlesWith, similarItems, type BundleOffer } from "@/lib/related"
 import { plainText, richText } from "@/lib/rich-text"
@@ -97,10 +101,11 @@ export default async function ItemPage({
 }: PageProps<"/[kind]/[slug]">) {
   const { kind, item, profile } = await load(params)
   const { store } = profile
-  const [details, offers, token] = await Promise.all([
+  const [details, offers, token, cart] = await Promise.all([
     getItemDetails(kind, item, store.teacherSlug),
     bundlesWith(profile, kind, item, store.teacherSlug),
     getToken(),
+    readCartRefs(),
   ])
   const best = offers[0]
   const section = SECTIONS.find((s) => s.kind === kind)!
@@ -341,12 +346,29 @@ export default async function ItemPage({
                   ))}
                 </dl>
               )}
-              <BuyButton
-                kind={kind}
-                slug={item.slug}
-                label={cta}
-                paid={price > 0}
-              />
+              {price === 0 ? (
+                <ClaimButton kind={kind} slug={item.slug} label={cta} />
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  <Link
+                    href={checkoutPath({ kind, slug: item.slug })}
+                    prefetch={false}
+                    className={cn(
+                      buttonVariants({ size: "lg" }),
+                      "h-12 w-full text-base"
+                    )}
+                  >
+                    {cta}
+                  </Link>
+                  {isCartKind(kind) && (
+                    <AddToCart
+                      kind={kind}
+                      slug={item.slug}
+                      inCart={cart.some(sameRef({ kind, id: item.id }))}
+                    />
+                  )}
+                </div>
+              )}
               {best && (
                 <Link
                   href={`/bundle/${encodeURIComponent(best.bundle.slug)}`}

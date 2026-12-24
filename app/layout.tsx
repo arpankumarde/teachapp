@@ -25,6 +25,7 @@ import {
 import { StoreTrackers } from "@/components/site/store-trackers"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { readCart } from "@/lib/cart"
 import { freeShelvesOf, getProfile, shelvesOf } from "@/lib/catalog"
 import { getStorePages } from "@/lib/policies"
 import { getUser } from "@/lib/session"
@@ -153,6 +154,7 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const [site, user] = await Promise.all([getSite(), getUser()])
+  const cart = site?.profile ? await readCart(site.profile) : []
   const brand: Brand = {
     name: site?.store.name ?? "TeachApp",
     avatarUrl: site?.store.avatarUrl ?? null,
@@ -193,7 +195,12 @@ export default async function RootLayout({
           <Toaster>
             <SiteChrome
               header={
-                <SiteHeader brand={brand} nav={browse} signedIn={!!user} />
+                <SiteHeader
+                  brand={brand}
+                  nav={browse}
+                  signedIn={!!user}
+                  cartCount={cart.length}
+                />
               }
               footer={
                 <SiteFooter

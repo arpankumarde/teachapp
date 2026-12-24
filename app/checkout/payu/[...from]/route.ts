@@ -1,20 +1,20 @@
 import { BASE_URL } from "@/lib/api"
-import { KINDS, type Kind } from "@/lib/product"
+import { checkoutPath, fromSegments, returnPath } from "@/lib/checkout"
 import { getStore } from "@/lib/store"
 
 // Where PayU sends the student's browser after a store payment (surl and furl in
-// app/actions.ts). Testkart's callback checks PayU's hash and settles the order, so the
+// app/checkout/actions.ts). Testkart's callback checks PayU's hash and settles the order, so the
 // answer is passed on untouched. It is a cross-site POST, so the student's cookie is not
 // here; the return page has it and confirms the order again.
 
 const MAX_BODY = 50_000
 
-type Context = RouteContext<"/checkout/payu/[kind]/[slug]">
+type Context = RouteContext<"/checkout/payu/[...from]">
 
 async function target(ctx: Context) {
-  const [store, { kind, slug }] = await Promise.all([getStore(), ctx.params])
-  if (!store || !KINDS.includes(kind as Kind)) return null
-  return { origin: store.origin, kind, slug: decodeURIComponent(slug) }
+  const [store, { from }] = await Promise.all([getStore(), ctx.params])
+  const checkout = fromSegments(from.map(decodeURIComponent))
+  return store && checkout ? { origin: store.origin, from: checkout } : null
 }
 
 function seeOther(url: URL) {
@@ -50,17 +50,13 @@ export async function POST(request: Request, ctx: Context) {
     )
   }
 
-  const url = new URL("/checkout/return", to.origin)
-  url.searchParams.set("kind", to.kind)
-  url.searchParams.set("slug", to.slug)
-  if (txnid) url.searchParams.set("txnid", txnid)
-  return seeOther(url)
+  return seeOther(
+    new URL(returnPath(to.from, txnid ? { txnid } : null), to.origin)
+  )
 }
 
 export async function GET(_: Request, ctx: Context) {
   const to = await target(ctx)
   if (!to) return new Response("Not found", { status: 404 })
-  return seeOther(
-    new URL(`/${to.kind}/${encodeURIComponent(to.slug)}`, to.origin)
-  )
+  return seeOther(new URL(checkoutPath(to.from), to.origin))
 }
