@@ -60,42 +60,46 @@ export function SiteHeader({
   brand,
   nav,
   signedIn,
+  showCart,
   cartCount,
 }: {
   brand: Brand
   nav: NavItem[]
   signedIn: boolean
+  showCart: boolean
   cartCount: number
 }) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
       <div className={cn(CONTAINER, "flex h-16 items-center gap-6")}>
-        <BrandMark brand={brand} className="me-auto lg:me-0" />
+        <BrandMark brand={brand} />
         <NavLinks
           items={nav}
           className="hidden flex-1 self-stretch lg:flex"
           aria-label="Store"
         />
-        <div className="flex shrink-0 items-center gap-1">
-          <Link
-            href="/cart"
-            prefetch={false}
-            aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
-            className={cn(
-              buttonVariants({ variant: "ghost", size: "icon-lg" }),
-              "relative"
-            )}
-          >
-            <ShoppingCart className="size-5" aria-hidden />
-            {cartCount > 0 && (
-              <span
-                aria-hidden
-                className="absolute end-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs leading-none font-bold text-primary-foreground tabular-nums"
-              >
-                {cartCount}
-              </span>
-            )}
-          </Link>
+        <div className="ms-auto flex shrink-0 items-center gap-1">
+          {showCart && (
+            <Link
+              href="/cart"
+              prefetch={false}
+              aria-label={`Cart, ${cartCount} ${cartCount === 1 ? "item" : "items"}`}
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon-lg" }),
+                "relative"
+              )}
+            >
+              <ShoppingCart className="size-5" aria-hidden />
+              {cartCount > 0 && (
+                <span
+                  aria-hidden
+                  className="absolute end-0 top-0 flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs leading-none font-bold text-primary-foreground tabular-nums"
+                >
+                  {cartCount}
+                </span>
+              )}
+            </Link>
+          )}
           {signedIn ? (
             <>
               <Link
@@ -137,7 +141,6 @@ export function SiteHeader({
 }
 
 function FooterColumn({ title, links }: { title: string; links: NavItem[] }) {
-  if (!links.length) return null
   return (
     <nav aria-label={title} className="flex flex-col gap-2.5 text-[0.9375rem]">
       <h2 className="font-semibold">{title}</h2>
@@ -154,7 +157,7 @@ function FooterColumn({ title, links }: { title: string; links: NavItem[] }) {
   )
 }
 
-const SOCIAL_ICONS: Record<
+export const SOCIAL_ICONS: Record<
   SocialNetwork,
   ComponentType<{ className?: string }>
 > = {
@@ -191,6 +194,11 @@ function FooterSocials({ links }: { links: SocialLink[] }) {
   )
 }
 
+const STORE_LINKS: NavItem[] = [
+  { href: "/about", label: "About" },
+  { href: "/contact", label: "Contact" },
+]
+
 export function SiteFooter({
   brand,
   browse,
@@ -210,9 +218,15 @@ export function SiteFooter({
     { href: "/learn", label: "My dashboard" },
     { href: "/learn/orders", label: "Orders and receipts" },
     ...(signedIn ? [] : [{ href: "/login", label: "Sign in" }]),
-    { href: "/about", label: "About" },
-    { href: "/contact", label: "Contact" },
+    ...(browse.length ? STORE_LINKS : []),
   ]
+  const columns = [
+    browse.length
+      ? { title: "Browse", links: browse }
+      : { title: "Store", links: STORE_LINKS },
+    { title: "Your account", links: account },
+    { title: "Policies", links: policies },
+  ].filter((c) => c.links.length > 0)
   const year = new Date().toLocaleDateString("en-GB", {
     year: "numeric",
     timeZone: "Asia/Kolkata",
@@ -223,7 +237,10 @@ export function SiteFooter({
       <div
         className={cn(
           CONTAINER,
-          "grid grid-cols-2 gap-x-6 gap-y-9 py-10 sm:py-12 lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]"
+          "grid grid-cols-2 gap-x-6 gap-y-9 py-10 sm:py-12",
+          columns.length === 3
+            ? "lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]"
+            : "lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]"
         )}
       >
         <div className="col-span-2 flex max-w-sm flex-col gap-3 lg:col-span-1">
@@ -238,9 +255,9 @@ export function SiteFooter({
           )}
           <FooterSocials links={socials} />
         </div>
-        <FooterColumn title="Browse" links={browse} />
-        <FooterColumn title="Your account" links={account} />
-        <FooterColumn title="Policies" links={policies} />
+        {columns.map((c) => (
+          <FooterColumn key={c.title} title={c.title} links={c.links} />
+        ))}
       </div>
       <div className="border-t border-footer-line">
         <div

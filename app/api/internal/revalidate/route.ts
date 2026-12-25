@@ -2,6 +2,8 @@ import { revalidateTag } from "next/cache"
 import { teacherTag } from "@/lib/catalog"
 import { isCustomDomain, storeNameProblem } from "@/lib/hosts"
 import { forgetPages } from "@/lib/policies"
+import { forgetPosts } from "@/lib/posts"
+import { forgetRedirects } from "@/lib/redirects"
 import { readSignedCall } from "@/lib/signed-call"
 import { forgetDomains, forgetHandles } from "@/lib/store-resolve"
 
@@ -28,7 +30,12 @@ export async function POST(request: Request) {
   await forgetDomains(domains)
 
   if (Number.isInteger(input.storeId) && (input.storeId as number) > 0) {
-    await forgetPages(input.storeId as number)
+    const storeId = input.storeId as number
+    await Promise.all([
+      forgetPages(storeId),
+      forgetPosts(storeId),
+      forgetRedirects(storeId),
+    ])
   }
 
   if (typeof input.teacherSlug === "string" && input.teacherSlug) {

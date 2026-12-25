@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { classifyHost, LANDING_URL, normaliseHost } from "@/lib/hosts"
+import { redirectFor } from "@/lib/redirects"
 import { resolveHost } from "@/lib/store-resolve"
 
 const PLAIN_PAGE: Record<
@@ -60,8 +61,17 @@ export async function proxy(request: NextRequest) {
 
   const res = await resolveHost(host)
   switch (res.state) {
-    case "live":
-      return NextResponse.next()
+    case "live": {
+      const to = await redirectFor(res.store.id, pathname)
+      if (!to) return NextResponse.next()
+      const target = new URL(`https://${host}`)
+      target.pathname = to
+      target.search = search
+      const response = NextResponse.redirect(target, 308)
+      // Browsers keep it for an hour, so a changed or expired redirect is soon forgotten.
+      response.headers.set("Cache-Control", "public, max-age=3600")
+      return response
+    }
     case "redirect": {
       const target = new URL(res.to)
       if (res.keepPath) {

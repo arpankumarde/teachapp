@@ -28,6 +28,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { readCart } from "@/lib/cart"
 import { freeShelvesOf, getProfile, shelvesOf } from "@/lib/catalog"
 import { getStorePages } from "@/lib/policies"
+import { getPosts } from "@/lib/posts"
 import { getUser } from "@/lib/session"
 import { socialLinks } from "@/lib/social-links"
 import { getStore } from "@/lib/store"
@@ -116,11 +117,12 @@ const fontMono = Geist_Mono({
 async function getSite() {
   const store = await getStore()
   if (!store) return null
-  const [profile, pages] = await Promise.all([
+  const [profile, pages, posts] = await Promise.all([
     getProfile(store.teacherSlug).catch(() => null),
     getStorePages(store.id),
+    getPosts(store.id),
   ])
-  return { store, profile, pages }
+  return { store, profile, pages, hasBlog: posts.length > 0 }
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -161,9 +163,10 @@ export default async function RootLayout({
     tagline: site?.store.tagline ?? null,
   }
 
+  const shelves = site?.profile ? shelvesOf(site.profile) : []
   const browse: NavItem[] = site?.profile
     ? [
-        ...shelvesOf(site.profile).map((s) => ({
+        ...shelves.map((s) => ({
           href: `/${s.path}`,
           label: s.label,
         })),
@@ -172,6 +175,7 @@ export default async function RootLayout({
           : []),
       ]
     : []
+  if (site?.hasBlog) browse.push({ href: "/blog", label: "Blog" })
   const policies: NavItem[] = site
     ? site.pages.map((p) => ({ href: p.path, label: p.title }))
     : []
@@ -199,6 +203,7 @@ export default async function RootLayout({
                   brand={brand}
                   nav={browse}
                   signedIn={!!user}
+                  showCart={!site?.profile || shelves.length > 0}
                   cartCount={cart.length}
                 />
               }
