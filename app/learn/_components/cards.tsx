@@ -6,12 +6,14 @@ import { Cover } from "@/components/site/product"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
+import { accessDate, hasEnded } from "@/lib/plans"
 import type { Kind } from "@/lib/product"
 import { cn } from "@/lib/utils"
 import type {
   EnrolledCourse,
   EnrolledLiveTest,
   EnrolledTest,
+  Owned,
 } from "../_lib/library"
 import type { Purchase } from "../_lib/types"
 
@@ -26,6 +28,26 @@ export type LearnCardProps = {
   // Shown as bubbles when the series is short enough.
   steps?: { done: number; total: number }
   action: string
+  // Set when the purchase has an end date.
+  access?: string
+  ended?: boolean
+}
+
+function withAccess(
+  card: LearnCardProps,
+  { accessExpiresAt, storeHref }: Owned
+): LearnCardProps {
+  if (!accessExpiresAt) return card
+  const day = accessDate(accessExpiresAt)
+  if (!hasEnded(accessExpiresAt))
+    return { ...card, access: `Access until ${day}` }
+  return {
+    ...card,
+    ended: true,
+    status: { label: `Access ended ${day}` },
+    href: storeHref ? `${storeHref}#buy` : card.href,
+    action: storeHref ? "Renew access" : "View details",
+  }
 }
 
 function istTime(value: string) {
@@ -45,29 +67,35 @@ function progressAction(percent: number, done: string) {
 export function testCard(t: EnrolledTest): LearnCardProps {
   const score =
     t.averageScore == null ? "" : `, average ${Math.round(t.averageScore)}%`
-  return {
-    href: `/learn/test/${t.id}`,
-    kind: "test",
-    title: t.title,
-    image: t.thumbnailUrl,
-    meta: `${t.completedItems} of ${t.totalItems} tests done${score}`,
-    progress: t.progressPercentage,
-    steps: { done: t.completedItems, total: t.totalItems },
-    action: progressAction(t.progressPercentage, "View results"),
-  }
+  return withAccess(
+    {
+      href: `/learn/test/${t.id}`,
+      kind: "test",
+      title: t.title,
+      image: t.thumbnailUrl,
+      meta: `${t.completedItems} of ${t.totalItems} tests done${score}`,
+      progress: t.progressPercentage,
+      steps: { done: t.completedItems, total: t.totalItems },
+      action: progressAction(t.progressPercentage, "View results"),
+    },
+    t
+  )
 }
 
 export function courseCard(c: EnrolledCourse): LearnCardProps {
   const percent = Number(c.completionPercentage ?? 0)
-  return {
-    href: `/learn/course/${c.id}`,
-    kind: "course",
-    title: c.title,
-    image: c.thumbnailImageUrl,
-    meta: `${Math.round(percent)}% done`,
-    progress: percent,
-    action: progressAction(percent, "Watch again"),
-  }
+  return withAccess(
+    {
+      href: `/learn/course/${c.id}`,
+      kind: "course",
+      title: c.title,
+      image: c.thumbnailImageUrl,
+      meta: `${Math.round(percent)}% done`,
+      progress: percent,
+      action: progressAction(percent, "Watch again"),
+    },
+    c
+  )
 }
 
 export function liveCard(t: EnrolledLiveTest): LearnCardProps {
@@ -101,20 +129,23 @@ export function liveCard(t: EnrolledLiveTest): LearnCardProps {
   }
 }
 
-export function noteCard(p: Purchase): LearnCardProps {
-  return {
-    href: `/learn/notes/${p.productId}`,
-    kind: "notes",
-    title: p.title,
-    image: p.thumbnailUrl,
-    meta:
-      p.fileCount > 1
-        ? `${p.fileCount} files, ${p.allowDownload ? "can be downloaded" : "read online"}`
-        : p.allowDownload
-          ? "Can be downloaded"
-          : "Read online",
-    action: "Read",
-  }
+export function noteCard(p: Purchase & Owned): LearnCardProps {
+  return withAccess(
+    {
+      href: `/learn/notes/${p.productId}`,
+      kind: "notes",
+      title: p.title,
+      image: p.thumbnailUrl,
+      meta:
+        p.fileCount > 1
+          ? `${p.fileCount} files, ${p.allowDownload ? "can be downloaded" : "read online"}`
+          : p.allowDownload
+            ? "Can be downloaded"
+            : "Read online",
+      action: "Read",
+    },
+    p
+  )
 }
 
 export function CardProgress({ card }: { card: LearnCardProps }) {
@@ -157,6 +188,9 @@ function LearnCard(card: LearnCardProps) {
         </h3>
         {card.meta && (
           <p className="text-[0.9375rem] text-muted-foreground">{card.meta}</p>
+        )}
+        {card.access && (
+          <p className="text-[0.9375rem] font-medium">{card.access}</p>
         )}
         <div className="mt-auto flex flex-col gap-3 pt-1">
           <CardProgress card={card} />

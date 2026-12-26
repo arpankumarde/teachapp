@@ -16,6 +16,7 @@ import { AddToCart } from "@/components/add-to-cart"
 import { ClaimButton } from "@/components/claim-button"
 import { JsonLd } from "@/components/site/json-ld"
 import { NotesPreview } from "@/components/site/notes-preview"
+import { PlanPicker } from "@/components/site/plan-picker"
 import {
   Cover,
   FactTable,
@@ -29,6 +30,9 @@ import { SectionBadge, SectionIcon } from "@/components/site/section-icon"
 import { ShareButton } from "@/components/site/share-button"
 import { CONTAINER } from "@/components/site/shell"
 import { TONES } from "@/components/site/tone"
+import { FolderList } from "@/components/site/folder-list"
+import { getPlansAndAccess } from "@/lib/access"
+import { folderTree, type Folder } from "@/lib/folders"
 import { readCartRefs, sameRef } from "@/lib/cart"
 import {
   descriptionOf,
@@ -41,6 +45,7 @@ import {
   KIND_NOUN,
   KINDS,
   learnersOf,
+  learnHref,
   listPrice,
   ratingOf,
   rupees,
@@ -49,7 +54,16 @@ import {
 } from "@/lib/catalog"
 import { checkoutPath } from "@/lib/checkout"
 import { getItemDetails, type ContentRow } from "@/lib/details"
+import {
+  accessDate,
+  findPlan,
+  lengthLabel,
+  mainPlan,
+  planPrice,
+  readPlanId,
+} from "@/lib/plans"
 import { bundlesWith, similarItems, type BundleOffer } from "@/lib/related"
+import { isReviewKind } from "@/lib/review-input"
 import { plainText, richText } from "@/lib/rich-text"
 import { getToken } from "@/lib/session"
 import { cn } from "@/lib/utils"
@@ -98,19 +112,35 @@ function Heading({ id, children }: { id: string; children: React.ReactNode }) {
 
 export default async function ItemPage({
   params,
+  searchParams,
 }: PageProps<"/[kind]/[slug]">) {
   const { kind, item, profile } = await load(params)
   const { store } = profile
-  const [details, offers, token, cart] = await Promise.all([
+  const token = await getToken()
+  const [details, offers, cart, { plans, access }, query] = await Promise.all([
     getItemDetails(kind, item, store.teacherSlug),
     bundlesWith(profile, kind, item, store.teacherSlug),
-    getToken(),
     readCartRefs(),
+    getPlansAndAccess(kind, item.id, store.teacherSlug, token),
+    searchParams,
   ])
+  const plan =
+    findPlan(plans, readPlanId(query.plan)) ?? mainPlan(plans) ?? null
+  const planId = plan?.id ?? null
+  // The item at the picked plan's price. The main plan is the item's own price.
+  const offer =
+    plan && plan.id !== null
+      ? {
+          ...item,
+          price: plan.price,
+          discountPrice: planPrice(plan),
+          originalPrice: null,
+        }
+      : item
   const best = offers[0]
   const section = SECTIONS.find((s) => s.kind === kind)!
-  const price = effectivePrice(item)
-  const saved = listPrice(item) - price
+  const price = effectivePrice(offer)
+  const saved = listPrice(offer) - price
   const facts = factsOf(item).filter((f) => f.label !== "Language")
   const rating = ratingOf(item)
   const learners = learnersOf(item)
@@ -126,7 +156,22 @@ export default async function ItemPage({
     : item.language
       ? [item.language]
       : []
-  const cta = price === 0 ? "Get it free" : "Buy now"
+  const mine = access.lifetime ? learnHref(kind, item) : null
+  const cta = mine
+    ? "Open it"
+    : price === 0
+      ? "Get it free"
+      : access.active
+        ? "Extend access"
+        : access.owned
+          ? "Renew access"
+          : "Buy now"
+  const carted = cart.find(sameRef({ kind, id: item.id }))
+  const inCart = !carted
+    ? null
+    : (carted.plan ?? null) === planId
+      ? "same"
+      : "other"
 
   const startHref = (testId: number) => {
     const test = `/learn/item/${testId}`
@@ -158,13 +203,8 @@ export default async function ItemPage({
           },
         ]
       : []),
-    ...(details.accessMonths
-      ? [
-          {
-            label: "Access",
-            value: `${details.accessMonths} ${details.accessMonths === 1 ? "month" : "months"}`,
-          },
-        ]
+    ...(details.accessMonths && plans.length < 2
+      ? [{ label: "Access", value: lengthLabel(details.accessMonths) }]
       : []),
   ]
 
@@ -181,7 +221,7 @@ export default async function ItemPage({
           brand: { "@type": "Brand", name: store.name },
           offers: {
             "@type": "Offer",
-            price: price.toFixed(2),
+            price: effectivePrice(item).toFixed(2),
             priceCurrency: "INR",
             availability: "https://schema.org/InStock",
             url: pageUrl,
@@ -282,7 +322,7 @@ export default async function ItemPage({
             <Cover item={item} kind={kind} className="border-b" />
             <div className="flex flex-col gap-4 p-5">
               <div className="flex flex-col gap-1">
-                <Price item={item} size="lg" />
+                <Price item={offer} size="lg" />
                 {saved > 0 && (
                   <p className="text-base font-medium text-saving-foreground">
                     You save {rupees(saved)}
@@ -346,12 +386,60 @@ export default async function ItemPage({
                   ))}
                 </dl>
               )}
-              {price === 0 ? (
+              {access.expiresAt && (
+                <p className="rounded-md bg-saving p-3 text-[0.9375rem] leading-snug text-saving-foreground">
+                  {access.active ? (
+                    <>
+                      <span className="font-bold">
+                        You have access until {accessDate(access.expiresAt)}.
+                      </span>{" "}
+                      A new period starts when that one ends.{" "}
+                      <Link
+                        href={learnHref(kind, item)}
+                        className="font-semibold underline"
+                      >
+                        Open it
+                      </Link>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-bold">
+                        Your access ended on {accessDate(access.expiresAt)}.
+                      </span>{" "}
+                      Buy again to carry on where you left off.
+                    </>
+                  )}
+                </p>
+              )}
+              {!mine && plans.length > 1 && (
+                <PlanPicker plans={plans} chosen={planId} />
+              )}
+              {mine ? (
+                <div className="flex flex-col gap-2.5">
+                  <p className="text-base font-semibold">
+                    This is in your account.
+                  </p>
+                  <Link
+                    href={mine}
+                    className={cn(
+                      buttonVariants({ size: "lg" }),
+                      "h-12 w-full text-base"
+                    )}
+                  >
+                    {cta}
+                  </Link>
+                </div>
+              ) : price === 0 ? (
                 <ClaimButton kind={kind} slug={item.slug} label={cta} />
               ) : (
-                <div className="flex flex-col gap-2.5">
+                // Held while a picked plan loads, so nobody buys the plan before it.
+                <div className="flex flex-col gap-2.5 peer-aria-busy:pointer-events-none peer-aria-busy:opacity-60">
                   <Link
-                    href={checkoutPath({ kind, slug: item.slug })}
+                    href={checkoutPath({
+                      kind,
+                      slug: item.slug,
+                      plan: planId ?? undefined,
+                    })}
                     prefetch={false}
                     className={cn(
                       buttonVariants({ size: "lg" }),
@@ -364,7 +452,8 @@ export default async function ItemPage({
                     <AddToCart
                       kind={kind}
                       slug={item.slug}
-                      inCart={cart.some(sameRef({ kind, id: item.id }))}
+                      plan={planId}
+                      inCart={inCart}
                     />
                   )}
                 </div>
@@ -480,6 +569,7 @@ export default async function ItemPage({
               <Heading id="contents">{details.contents.heading}</Heading>
               <ContentList
                 rows={details.contents.rows}
+                folders={details.contents.folders ?? []}
                 numbered={kind === "test" || kind === "course"}
                 linkable={linkable}
                 startHref={startHref}
@@ -506,6 +596,11 @@ export default async function ItemPage({
             average={rating ? Number(rating.value) : null}
             count={rating?.count ?? 0}
             storeName={store.name}
+            writeHref={
+              access.active && isReviewKind(kind)
+                ? `${learnHref(kind, item)}?review=1`
+                : null
+            }
           />
 
           {details.requirements.length > 0 && (
@@ -561,7 +656,7 @@ export default async function ItemPage({
       <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background px-4 py-3 lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div className="min-w-0">
-            <Price item={item} />
+            <Price item={offer} />
           </div>
           <a
             href="#buy"
@@ -575,17 +670,35 @@ export default async function ItemPage({
   )
 }
 
-function ContentList({
-  rows,
-  numbered,
-  linkable,
-  startHref,
-}: {
+type ContentListProps = {
   rows: ContentRow[]
   numbered: boolean
   linkable: (row: ContentRow) => boolean
   startHref: (testId: number) => string
-}) {
+}
+
+function ContentList({
+  folders,
+  rows,
+  ...rest
+}: ContentListProps & { folders: Folder[] }) {
+  return (
+    <div className="mt-4">
+      <FolderList
+        tree={folderTree(folders, rows, (r) => r.folderId)}
+        note={(f) => `${f.count} ${f.count === 1 ? "test" : "tests"}`}
+        items={(own) => <ContentRows rows={own} {...rest} />}
+      />
+    </div>
+  )
+}
+
+function ContentRows({
+  rows,
+  numbered,
+  linkable,
+  startHref,
+}: ContentListProps) {
   const first = rows.slice(0, FIRST_ROWS)
   const rest = rows.slice(FIRST_ROWS)
   const render = (row: ContentRow, i: number) => (
@@ -600,7 +713,7 @@ function ContentList({
     />
   )
   return (
-    <div className="mt-4 overflow-hidden rounded-lg border">
+    <div>
       <ol className="divide-y">{first.map(render)}</ol>
       {rest.length > 0 && (
         <details className="group border-t">

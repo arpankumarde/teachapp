@@ -10,7 +10,6 @@ import {
   Section,
   date,
 } from "@/components/dash"
-import { LetterBubble } from "@/components/site/letter-bubble"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import {
@@ -21,37 +20,31 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { qs, studentApi } from "@/lib/client"
-import { cn } from "@/lib/utils"
 import { FactGrid } from "../../_components/facts"
 import { Html } from "../../_components/html"
-import { clock, kindOf, LETTERS } from "../../_lib/portal"
+import { TestLeaderboard } from "../../_components/leaderboard"
+import {
+  Explanation,
+  QuestionAnswer,
+  type AnsweredQuestion,
+  type Given,
+} from "../../_components/question"
+import { ReviewButton } from "../../_components/review"
+import { SaveButton, useSaved } from "../../_components/save-question"
+import { clock } from "../../_lib/portal"
 import { useScope } from "../../_lib/scope"
-import { hasSeries, seriesBackHref } from "../../_lib/series"
+import { readSeries, seriesBackHref } from "../../_lib/series"
 import { useStudentLoad } from "../../_lib/student"
 
-type ResultItem = {
-  questionId: number
-  questionText: string
-  questionType: string
-  optionA: string | null
-  optionB: string | null
-  optionC: string | null
-  optionD: string | null
-  optionE: string | null
-  correctOption: string | null
-  correctOptions: string[] | null
-  correctNumericalAnswer: number | null
-  numericalTolerance: number | null
-  matchData: { correctMatches: Record<string, string> } | null
-  paragraphText: string | null
-  explanation: string | null
-  selectedOption: string | null
-  selectedOptions: string[] | null
-  studentNumericalAnswer: number | null
-  matchAnswers: Record<string, string> | null
-  isCorrect: boolean | null
-  marksObtained: number
-}
+type ResultItem = AnsweredQuestion &
+  Given & {
+    questionId: number
+    questionText: string
+    paragraphText: string | null
+    explanation: string | null
+    isCorrect: boolean | null
+    marksObtained: number
+  }
 
 type Results = {
   attemptId: number
@@ -76,105 +69,21 @@ function Status({ r }: { r: ResultItem }) {
   return <Badge variant="destructive">Wrong</Badge>
 }
 
-function Options({ r }: { r: ResultItem }) {
-  const correct = new Set(
-    r.correctOptions?.length
-      ? r.correctOptions
-      : r.correctOption
-        ? [r.correctOption]
-        : []
-  )
-  const chosen = new Set(
-    r.selectedOptions?.length
-      ? r.selectedOptions
-      : r.selectedOption
-        ? [r.selectedOption]
-        : []
-  )
-  return (
-    <div className="flex flex-col gap-2">
-      {LETTERS.filter((l) => r[`option${l}`]).map((l) => (
-        <div
-          key={l}
-          className={cn(
-            "flex flex-wrap items-center gap-3 rounded-lg border p-2.5",
-            correct.has(l)
-              ? "border-paper-notes-ink bg-paper-notes"
-              : chosen.has(l) && "border-destructive"
-          )}
-        >
-          <LetterBubble letter={l} filled={chosen.has(l)} />
-          <span className="sr-only">{l}.</span>
-          <Html html={r[`option${l}`]} className="flex-1" />
-          {(correct.has(l) || chosen.has(l)) && (
-            <span
-              className={cn(
-                "text-sm font-semibold",
-                correct.has(l) ? "text-paper-notes-ink" : "text-destructive"
-              )}
-            >
-              {correct.has(l)
-                ? chosen.has(l)
-                  ? "Your answer, correct"
-                  : "Correct answer"
-                : "Your answer"}
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function Answer({ r }: { r: ResultItem }) {
-  const kind = kindOf(r.questionType)
-  if (kind === "numerical") {
-    return (
-      <div className="grid gap-1 text-sm">
-        <span>Your answer: {r.studentNumericalAnswer ?? "-"}</span>
-        <span>
-          Correct answer: {r.correctNumericalAnswer ?? "-"}
-          {r.numericalTolerance
-            ? ` (plus or minus ${r.numericalTolerance})`
-            : ""}
-        </span>
-      </div>
-    )
-  }
-  if (kind === "match") {
-    const correct = r.matchData?.correctMatches ?? {}
-    return (
-      <div className="flex flex-col gap-2 text-sm">
-        {Object.keys(correct).map((left) => (
-          <div key={left} className="grid gap-1 rounded-lg border p-3">
-            <Html html={left} />
-            <span>
-              Your match:{" "}
-              <Html html={r.matchAnswers?.[left] ?? "-"} className="inline" />
-            </span>
-            <span>
-              Correct match: <Html html={correct[left]} className="inline" />
-            </span>
-          </div>
-        ))}
-      </div>
-    )
-  }
-  return <Options r={r} />
-}
-
 export default function ResultsPage() {
   const { itemId } = useParams<{ itemId: string }>()
   const live = useSearchParams().get("live")
   const testItemId = Number(itemId)
   const scope = useScope()
+  const saved = useSaved()
 
   const { data, error, loading } = useStudentLoad(async () => {
     const results = await studentApi<Results>(
       `student/test-attempts/latest-results${qs({ testItemId })}`
     )
-    const owned = live ? true : await hasSeries(results.mockTestId)
-    return { ...results, owned }
+    const series = live
+      ? { owned: true, hasReviewed: false }
+      : await readSeries(results.mockTestId)
+    return { ...results, ...series }
   }, [testItemId])
 
   if (loading) return <Loading />
@@ -231,6 +140,25 @@ export default function ResultsPage() {
         />
       </Section>
 
+      {!live && (
+        <section
+          aria-labelledby="rate-series"
+          className="flex flex-wrap items-center gap-x-4 gap-y-3"
+        >
+          <h2 id="rate-series" className="text-lg font-semibold">
+            How is this test series so far?
+          </h2>
+          <ReviewButton
+            kind="test"
+            id={data.mockTestId}
+            title={data.testPackageTitle}
+            given={data.hasReviewed ? { rating: null, text: null } : null}
+          />
+        </section>
+      )}
+
+      {!live && <TestLeaderboard testItemId={testItemId} />}
+
       {offer && (
         <section
           aria-labelledby="full-series"
@@ -272,11 +200,11 @@ export default function ResultsPage() {
               </div>
             )}
             <Html html={r.questionText} />
-            <Answer r={r} />
-            {r.explanation && (
-              <div className="flex flex-col gap-1 rounded-lg border p-3">
-                <span className="text-base font-semibold">Explanation</span>
-                <Html html={r.explanation} />
+            <QuestionAnswer q={r} given={r} />
+            <Explanation html={r.explanation} />
+            {!live && (
+              <div className="flex gap-2">
+                <SaveButton id={r.questionId} saved={saved} />
               </div>
             )}
           </CardContent>

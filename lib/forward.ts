@@ -10,7 +10,7 @@ import { getTeacher } from "./teacher"
 // list names the exact paths the store pages call: wallet, Tcoins and cart
 // paths are left out on purpose (PLAN.md decision 6).
 const STUDENT =
-  /^(student\/(test-item|course|test-attempts)\/[a-z-]+|student\/(enrolled-tests|enrolled-courses|bundles\/enrolled)|student\/shop\/(files|purchases|download)|reader\/(info|page)|files\/pdf-proxy|live-tests\/(details|leaderboard)|orders\/(list|details)|auth\/session)$/
+  /^(student\/(test-item|course|test-attempts)\/[a-z-]+|student\/(enrolled-tests|enrolled-courses|bundles\/enrolled|saved-questions)|student\/shop\/(files|purchases|download)|reader\/(info|page)|files\/pdf-proxy|live-tests\/(details|leaderboard)|tests\/leaderboard|series-folders|orders\/(list|details)|auth\/session)$/
 
 const ONE_ON_ONE =
   /^(mentorship\/(purchase|packages\/[a-z-]+|bookings\/[a-z-]+|credits\/schedule|classroom\/(details|join|leave))|payment\/cashfree\/verify)$/
@@ -19,7 +19,8 @@ const TEACHER =
   /^(teacher|mentorship|payment\/payu\/recurring|payment\/payu\/subscription|upload|upload-limits|exams|exam-subjects|files|auth\/session|auth\/send_otp|auth\/verify_otp|auth\/send-email-otp|auth\/verify-email-otp|tests\/details|courses\/details|live-tests\/details|shop\/details|bundles\/details|reviews)(\/|$)/
 
 function allowed(audience: Audience, path: string) {
-  if (audience === "teacher") return flags.teacherDashboard && TEACHER.test(path)
+  if (audience === "teacher")
+    return flags.teacherDashboard && TEACHER.test(path)
   return STUDENT.test(path) || (flags.oneOnOne && ONE_ON_ONE.test(path))
 }
 
@@ -64,7 +65,10 @@ export async function forward(
       // Signed so that emails about it, such as a test result, come from this store.
       const caller = await getCaller()
       if (caller)
-        Object.assign(headers, signatureHeaders(request.method, url, body, caller))
+        Object.assign(
+          headers,
+          signatureHeaders(request.method, url, body, caller)
+        )
     } else {
       body = await request.arrayBuffer()
     }

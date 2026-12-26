@@ -18,12 +18,12 @@ const COOKIE = "ta_cart"
 // Testkart's store checkout takes at most this many (MAX_STORE_ITEMS).
 export const MAX_CART = 30
 
-export type Line = { kind: Kind; item: Item }
+export type Line = { kind: Kind; item: Item; plan?: number }
 
 export function findLines(profile: Profile, refs: Ref[]): Line[] {
-  return refs.flatMap(({ kind, id }) => {
+  return refs.flatMap(({ kind, id, plan }) => {
     const item = itemsOf(profile, kind).find((i) => i.id === id)
-    return item && effectivePrice(item) > 0 ? [{ kind, item }] : []
+    return item && effectivePrice(item) > 0 ? [{ kind, item, plan }] : []
   })
 }
 
@@ -50,7 +50,20 @@ export async function writeCart(refs: Ref[]) {
   })
 }
 
-export const refOf = ({ kind, item }: Line): Ref => ({ kind, id: item.id })
+export const refOf = ({ kind, item, plan }: Line): Ref => ({
+  kind,
+  id: item.id,
+  ...(plan && { plan }),
+})
 
-export const sameRef = (a: Ref) => (b: Ref) =>
-  a.kind === b.kind && a.id === b.id
+// What Testkart's store endpoints take for an item.
+export const orderItemOf = ({ kind, item, plan }: Line) => ({
+  kind,
+  id: item.id,
+  ...(plan && { planId: plan }),
+})
+
+// The same item, on whichever plan: a cart holds an item once.
+export const sameRef =
+  (a: Pick<Ref, "kind" | "id">) => (b: Pick<Ref, "kind" | "id">) =>
+    a.kind === b.kind && a.id === b.id

@@ -26,6 +26,7 @@ import {
 import { Badge } from "@/components/ui/badge"
 import { qs, studentApi } from "@/lib/client"
 import { FactGrid } from "../../_components/facts"
+import { TestLeaderboard } from "../../_components/leaderboard"
 import { attemptHref, resultsHref } from "../../_lib/attempt"
 import { useScope } from "../../_lib/scope"
 import { hasSeries, seriesBackHref, storeSeriesHref } from "../../_lib/series"
@@ -299,6 +300,8 @@ export default function TestItemPage() {
           </Button>
         </div>
       )}
+
+      <TestLeaderboard testItemId={id} />
 
       <AlertDialog open={confirmNew} onOpenChange={setConfirmNew}>
         <AlertDialogContent>

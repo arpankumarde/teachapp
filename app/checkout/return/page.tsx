@@ -84,7 +84,9 @@ export default async function CheckoutReturnPage({
     return typeof v === "string" ? v : ""
   }
   const from = fromSegments(
-    read("from") === "cart" ? ["cart"] : [read("kind"), read("slug")]
+    read("from") === "cart"
+      ? ["cart"]
+      : [read("kind"), read("slug"), read("plan")]
   )
   if (!from) notFound()
 

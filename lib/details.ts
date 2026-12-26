@@ -1,5 +1,8 @@
 import { api } from "./api"
 import { teacherTag } from "./catalog"
+import { FRESH, query, readCatalog } from "./catalog-cache"
+import { countView, loadDetails } from "./catalog-queries"
+import type { Folder } from "./folders"
 import type { Kind } from "./product"
 import { getTestReviews, reviewsFrom, type Review } from "./reviews"
 
@@ -11,6 +14,7 @@ export type ContentRow = {
   startId?: number
   kind?: Kind
   slug?: string
+  folderId?: number | null
 }
 
 // A notes file with pages anyone can read before buying. Id 0 is a note's only PDF.
@@ -28,7 +32,7 @@ export type Details = {
   disclaimer: string | null
   languages: string[]
   accessMonths: number | null
-  contents: { heading: string; rows: ContentRow[] } | null
+  contents: { heading: string; rows: ContentRow[]; folders?: Folder[] } | null
   schedule: { label: string; value: string }[]
   preview: PreviewFile[]
   reviews: Review[]
@@ -132,9 +136,11 @@ function fromTest(data: Raw): Details {
     contents: tests.length
       ? {
           heading: `${count(tests.length, "test")} in this series`,
+          folders: rows(data.folders) as Folder[],
           rows: tests.map((t) => ({
             title: str(t.title) ?? "Test",
             free: t.isFree === true,
+            folderId: num(t.folderId),
             startId:
               t.isFree === true && !isAhead(t.scheduledDate)
                 ? (num(t.id) ?? undefined)
@@ -294,6 +300,27 @@ const PARSE: Record<Kind, (data: Raw) => Details> = {
   live: fromLive,
 }
 
+export function readDetails(kind: Kind, slug: string, teacherSlug: string) {
+  return readCatalog<Raw>(
+    teacherSlug,
+    `${kind}:${slug}`,
+    FRESH.details,
+    async () => {
+      const data = await loadDetails(query, kind, slug)
+      if (data)
+        void countView(query, kind, data.id).catch((e) =>
+          console.error("[views]", kind, e instanceof Error ? e.message : e)
+        )
+      return data
+    },
+    () =>
+      api<Raw>(`${ENDPOINT[kind]}?slug=${encodeURIComponent(slug)}`, {
+        revalidate: 300,
+        tags: [teacherTag(teacherSlug)],
+      })
+  )
+}
+
 // Fuller details than the catalogue carries. A failure leaves the page on catalogue data.
 export async function getItemDetails(
   kind: Kind,
@@ -301,10 +328,7 @@ export async function getItemDetails(
   teacherSlug: string
 ): Promise<Details> {
   const [details, testReviews] = await Promise.all([
-    api<Raw>(`${ENDPOINT[kind]}?slug=${encodeURIComponent(item.slug)}`, {
-      revalidate: 300,
-      tags: [teacherTag(teacherSlug)],
-    })
+    readDetails(kind, item.slug, teacherSlug)
       .then((data) => ({
         ...PARSE[kind](data),
         reviews: reviewsFrom(data.reviews),

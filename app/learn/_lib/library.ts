@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { cache } from "react"
 import { api, ApiError } from "@/lib/api"
 import { getStoreProfile } from "@/lib/catalog"
+import type { Item, Kind } from "@/lib/product"
 import { isAuthError } from "@/lib/error-text"
 import { getToken } from "@/lib/session"
 import type { Purchase } from "./types"
@@ -11,7 +12,19 @@ import type { Purchase } from "./types"
 // other teachers' purchases, so every list is cut to this teacher's items.
 // A list that cannot be loaded is null, so one failure does not take the page down.
 
-export type EnrolledTest = {
+// When a time-limited purchase ends, and the product page that sells another period.
+export type Owned = {
+  slug: string
+  accessExpiresAt: string | null
+  storeHref: string | null
+}
+
+function onSale(kind: Kind, items: Item[], id: number) {
+  const item = items.find((i) => i.id === id)
+  return item ? `/${kind}/${encodeURIComponent(item.slug)}` : null
+}
+
+export type EnrolledTest = Owned & {
   id: number
   title: string
   thumbnailUrl: string | null
@@ -22,7 +35,7 @@ export type EnrolledTest = {
   averageScore: number | null
 }
 
-export type EnrolledCourse = {
+export type EnrolledCourse = Owned & {
   id: number
   title: string
   thumbnailImageUrl: string | null
@@ -62,7 +75,10 @@ export const getTests = cache(async (page: string) => {
     load<{ enrolledTests: EnrolledTest[] }>("student/enrolled-tests", page),
   ])
   return (
-    res?.enrolledTests.filter((t) => t.teacherId === profile.teacher.id) ?? null
+    res?.enrolledTests
+      .filter((t) => t.teacherId === profile.teacher.id)
+      .map((t) => ({ ...t, storeHref: onSale("test", profile.tests, t.id) })) ??
+    null
   )
 })
 
@@ -74,8 +90,14 @@ export const getCourses = cache(async (page: string) => {
       page
     ),
   ])
-  const ids = new Set(profile.courses.map((c) => c.id))
-  return res?.enrolledCourses.filter((c) => ids.has(c.id)) ?? null
+  return (
+    res?.enrolledCourses
+      .map((c) => ({
+        ...c,
+        storeHref: onSale("course", profile.courses, c.id),
+      }))
+      .filter((c) => c.storeHref) ?? null
+  )
 })
 
 export const getLiveTests = cache(async (page: string) => {
@@ -98,6 +120,12 @@ export const getNotes = cache(async (page: string) => {
       page
     ),
   ])
-  const ids = new Set(profile.products.map((p) => p.id))
-  return res?.purchases.filter((p) => ids.has(p.productId)) ?? null
+  return (
+    res?.purchases
+      .map((p) => ({
+        ...p,
+        storeHref: onSale("notes", profile.products, p.productId),
+      }))
+      .filter((p) => p.storeHref) ?? null
+  )
 })

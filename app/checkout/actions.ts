@@ -9,7 +9,7 @@ import {
   type BuyerNeeds,
 } from "@/lib/buyer-details"
 import { getCaller } from "@/lib/caller"
-import { findLines, refOf } from "@/lib/cart"
+import { findLines, orderItemOf } from "@/lib/cart"
 import type { CheckoutSession } from "@/lib/cashfree"
 import { getStoreProfile } from "@/lib/catalog"
 import {
@@ -97,7 +97,7 @@ type Started =
 export async function pay(_: PayState, form: FormData): Promise<PayState> {
   const read = (name: string) => String(form.get(name) ?? "")
   const from = fromSegments(
-    read("kind") ? [read("kind"), read("slug")] : ["cart"]
+    read("kind") ? [read("kind"), read("slug"), read("plan")] : ["cart"]
   )
   const code = read("code") || undefined
   const total = Number(read("total") || NaN)
@@ -123,7 +123,7 @@ export async function pay(_: PayState, form: FormData): Promise<PayState> {
       method: "POST",
       token,
       caller: await getCaller(),
-      body: { items: lines.map(refOf), code, expectedTotal: total },
+      body: { items: lines.map(orderItemOf), code, expectedTotal: total },
     })
   } catch (e) {
     if (e instanceof ApiError && isAuthError(e.status, e.message)) {

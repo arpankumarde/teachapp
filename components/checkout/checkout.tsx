@@ -6,9 +6,10 @@ import { CONTAINER } from "@/components/site/shell"
 import { TONES } from "@/components/site/tone"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { buttonVariants } from "@/components/ui/button"
+import { getPlans } from "@/lib/access"
 import { api, ApiError } from "@/lib/api"
 import { getCaller } from "@/lib/caller"
-import { refOf, sameRef, type Line } from "@/lib/cart"
+import { orderItemOf, refOf, sameRef, type Line } from "@/lib/cart"
 import {
   checkoutPath,
   signInPath,
@@ -17,8 +18,10 @@ import {
   type Quote,
 } from "@/lib/checkout"
 import { isAuthError } from "@/lib/error-text"
+import { findPlan, lengthLabel, PLAN_GONE, planPrice } from "@/lib/plans"
 import { effectivePrice, KIND_NOUN, learnHref, rupees } from "@/lib/product"
 import { getToken } from "@/lib/session"
+import { requireStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { PayButton } from "./pay-button"
 import { PromoCode } from "./promo-code"
@@ -32,12 +35,19 @@ export function readCode(raw: string | string[] | undefined) {
 }
 
 async function getQuote(lines: Line[], code: string | null, token: string) {
-  return api<Quote>("store/quote", {
+  const quote = await api<Quote>("store/quote", {
     method: "POST",
     token,
     caller: await getCaller(),
-    body: { items: lines.map(refOf), code: code ?? undefined },
+    body: { items: lines.map(orderItemOf), code: code ?? undefined },
   })
+  // Never show or charge the main plan's price for another plan.
+  const wrong = lines.find((l) => {
+    const priced = quote.items.find(sameRef(refOf(l)))
+    return (priced?.planId ?? null) !== (l.plan ?? null)
+  })
+  if (wrong) throw new Error(`Priced ${wrong.item.slug} on another plan`)
+  return quote
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -85,15 +95,23 @@ export async function Checkout({
     if (signedOut) redirect(signIn)
   }
 
-  const rows = lines.map((line) => {
-    const priced = quote?.items.find(sameRef(refOf(line)))
-    return {
-      ...line,
-      ref: refOf(line),
-      price: priced?.price ?? effectivePrice(line.item),
-      problem: priced?.problem ?? null,
-    }
-  })
+  const { teacherSlug } = await requireStore()
+  const rows = await Promise.all(
+    lines.map(async (line) => {
+      const priced = quote?.items.find(sameRef(refOf(line)))
+      const plans = await getPlans(line.kind, line.item.id, teacherSlug)
+      const plan = findPlan(plans, line.plan)
+      return {
+        ...line,
+        ref: refOf(line),
+        months: plan?.months ?? null,
+        price:
+          priced?.price ?? (plan ? planPrice(plan) : effectivePrice(line.item)),
+        problem:
+          priced?.problem ?? (!priced && line.plan && !plan ? PLAN_GONE : null),
+      }
+    })
+  )
   const buying = rows.filter((r) => !r.problem)
   const subtotal =
     quote?.subtotal ?? buying.reduce((sum, r) => sum + r.price, 0)
@@ -103,7 +121,7 @@ export async function Checkout({
       <CheckoutHeading>{title}</CheckoutHeading>
       <div className="mt-6 grid items-start gap-x-10 gap-y-6 sm:mt-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <ul className="divide-y rounded-2xl bg-card px-4 shadow-card sm:px-6">
-          {rows.map(({ kind, item, ref, price, problem }) => (
+          {rows.map(({ kind, item, ref, months, price, problem }) => (
             <li key={`${kind}-${item.id}`} className="flex gap-4 py-4 sm:py-5">
               <div className="w-24 shrink-0 sm:w-36" aria-hidden>
                 {imageOf(item) ? (
@@ -142,6 +160,11 @@ export async function Checkout({
                     </span>
                   )}
                 </div>
+                {!problem && months !== null && (
+                  <p className="text-[0.9375rem] text-muted-foreground">
+                    Access for {lengthLabel(months)}
+                  </p>
+                )}
                 {problem && (
                   <p className="text-[0.9375rem] font-medium text-destructive">
                     {problem}

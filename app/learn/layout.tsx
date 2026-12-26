@@ -34,6 +34,7 @@ export default async function LearnLayout({
       title,
       totalTests,
     })),
+    liveTitles: profile.liveTests.map((t) => t.title),
   }
 
   return (

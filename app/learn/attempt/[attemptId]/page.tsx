@@ -8,6 +8,7 @@ import { useStudentLoad } from "../../_lib/student"
 import { AttemptRunner, type Setup } from "./runner"
 
 type QuestionsRes = {
+  calculatorEnabled: boolean
   subjectWiseTiming: boolean
   questionWiseTiming: boolean
   questions: RawQuestion[]
@@ -78,6 +79,8 @@ export default function AttemptPage() {
       noLimit: !subjectWise && !questionWise && !(durationMinutes > 0),
       durationSeconds: durationMinutes * 60,
       startedAt,
+      // Live tests run without it, as on Testkart.
+      calculator: !live && questions.calculatorEnabled,
       restored: mine ? parseState(mine.state) : null,
       liveSecondsLeft: mine?.liveSecondsLeft ?? null,
     }

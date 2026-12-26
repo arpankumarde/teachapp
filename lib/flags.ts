@@ -6,5 +6,7 @@ function on(name: string) {
 
 export const flags = {
   teacherDashboard: on("ENABLE_TEACHER_DASHBOARD"),
+  // Sells an item's other access plans, not only its main one.
+  extraPlans: on("ENABLE_EXTRA_PLANS"),
   oneOnOne: on("ENABLE_ONE_ON_ONE"),
 }

@@ -14,7 +14,9 @@ import {
   isCartKind,
   type Kind,
 } from "@/lib/catalog"
-import { readRefs } from "@/lib/checkout"
+import { readRefs, type Ref } from "@/lib/checkout"
+import { getPlans } from "@/lib/access"
+import { findPlan, PLAN_GONE, readPlanId } from "@/lib/plans"
 
 export type CartState = { error?: string }
 
@@ -29,9 +31,18 @@ export async function addToCart(
   if (effectivePrice(item) === 0)
     return { error: "This is free. You do not need to add it to your cart." }
 
+  const plan = readPlanId(form.get("plan"))
+  if (plan) {
+    const plans = await getPlans(kind, item.id, profile.store.teacherSlug)
+    if (!findPlan(plans, plan)) return { error: PLAN_GONE }
+  }
+
   const refs = (await readCart(profile)).map(refOf)
-  const ref = { kind, id: item.id }
-  if (refs.some(sameRef(ref))) return {}
+  const ref: Ref = { kind, id: item.id, ...(plan && { plan }) }
+  if (refs.some(sameRef(ref))) {
+    await writeCart(refs.map((r) => (sameRef(ref)(r) ? ref : r)))
+    return {}
+  }
   if (refs.length >= MAX_CART)
     return { error: `Your cart is full. It holds ${MAX_CART} items.` }
   await writeCart([...refs, ref])

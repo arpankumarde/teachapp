@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  Bookmark,
   ClipboardCheck,
   LayoutDashboard,
   LogOut,
@@ -60,6 +61,12 @@ const LEARNING: Record<Kind, NavItem> = {
   },
   notes: { href: "/learn/notes", label: "Study notes", icon: NotebookText },
   bundle: { href: "/learn/bundles", label: "Bundles", icon: Package },
+}
+
+const SAVED: NavItem = {
+  href: "/learn/saved",
+  label: "Saved questions",
+  icon: Bookmark,
 }
 
 const CLASSES: NavItem = {
@@ -147,7 +154,13 @@ export function LearnShell({
           />
           <NavGroup
             label="Learning"
-            items={classes ? [...learning, CLASSES] : learning}
+            items={[
+              ...learning,
+              ...(kinds.includes("test") || kinds.includes("live")
+                ? [SAVED]
+                : []),
+              ...(classes ? [CLASSES] : []),
+            ]}
           />
           <NavGroup
             label="Account"

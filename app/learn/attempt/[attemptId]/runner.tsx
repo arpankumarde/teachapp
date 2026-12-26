@@ -31,9 +31,12 @@ import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { studentApi } from "@/lib/client"
 import { cn } from "@/lib/utils"
+import { CalculatorButton } from "../../_components/calculator"
+import { FullScreenButton } from "../../_components/full-screen"
 import { Html } from "../../_components/html"
+import { SaveButton, useSaved } from "../../_components/save-question"
 import { resultsHref } from "../../_lib/attempt"
-import { stripTags } from "../../_lib/html"
+import { hasFormula, stripTags } from "../../_lib/html"
 import {
   clock,
   isAnswered,
@@ -65,6 +68,7 @@ export type Setup = {
   startedAt: number
   restored: ProgressState | null
   liveSecondsLeft: number | null
+  calculator: boolean
 }
 
 type Pos = { s: number; q: number }
@@ -156,6 +160,7 @@ function initialState(setup: Setup) {
 export function AttemptRunner({ setup }: { setup: Setup }) {
   const router = useRouter()
   const guard = useGuard()
+  const saved = useSaved()
   const {
     attemptId,
     itemId,
@@ -491,7 +496,9 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
       <Card size="sm">
         <CardHeader>
           <CardTitle>{setup.title}</CardTitle>
-          <CardAction className="flex flex-wrap gap-2">
+          <CardAction className="flex flex-wrap justify-end gap-2">
+            {setup.calculator && <CalculatorButton />}
+            <FullScreenButton />
             {live ? (
               <Button
                 variant="outline"
@@ -658,6 +665,7 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
                 ? "Marked for review"
                 : "Mark for review"}
             </Button>
+            <SaveButton id={question.id} saved={saved} />
             <Button
               className="ms-auto"
               disabled={phase !== "running" || timeUp}
@@ -863,7 +871,7 @@ function AnswerInput({
             <RadioGroupItem value={l} className="sr-only absolute!" />
             <LetterBubble letter={l} />
             <span className="sr-only">{l}.</span>
-            <Html html={question[`option${l}`]} />
+            <Html html={question[`option${l}`]} className="min-w-0 flex-1" />
           </Label>
         ))}
       </RadioGroup>
@@ -894,7 +902,7 @@ function AnswerInput({
             />
             <LetterBubble letter={l} />
             <span className="sr-only">{l}.</span>
-            <Html html={question[`option${l}`]} />
+            <Html html={question[`option${l}`]} className="min-w-0 flex-1" />
           </Label>
         ))}
       </div>
@@ -929,6 +937,9 @@ function AnswerInput({
   const left = question.matchData?.leftItems ?? []
   const right = question.matchData?.rightItems ?? []
   const matches = answer?.type === "match" ? answer.value : {}
+  const letter = (j: number) => String.fromCharCode(65 + j)
+  // A dropdown can only hold plain text, so formulas are listed above and picked by letter.
+  const listed = right.some(hasFormula)
   if (left.length === 0)
     return <ErrorText>This question cannot be shown here.</ErrorText>
   return (
@@ -936,11 +947,24 @@ function AnswerInput({
       <p className="text-sm text-muted-foreground">
         Match each item in column A with one in column B.
       </p>
+      {listed && (
+        <div className="rounded-lg bg-muted p-3">
+          <p className="mb-2 text-sm font-semibold">Column B</p>
+          <ul className="flex flex-col gap-2">
+            {right.map((r, j) => (
+              <li key={j} className="flex gap-2">
+                <span className="font-medium">{letter(j)}.</span>
+                <Html html={r} className="min-w-0 flex-1" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {left.map((item, i) => (
         <div key={i} className="grid items-center gap-2 sm:grid-cols-2">
           <div className="flex gap-2">
             <span className="font-medium">{i + 1}.</span>
-            <Html html={item} />
+            <Html html={item} className="min-w-0 flex-1" />
           </div>
           <NativeSelect
             className="w-full"
@@ -956,7 +980,7 @@ function AnswerInput({
             <NativeSelectOption value="">Select a match</NativeSelectOption>
             {right.map((r, j) => (
               <NativeSelectOption key={j} value={r}>
-                {String.fromCharCode(65 + j)}. {stripTags(r)}
+                {hasFormula(r) ? letter(j) : `${letter(j)}. ${stripTags(r)}`}
               </NativeSelectOption>
             ))}
           </NativeSelect>

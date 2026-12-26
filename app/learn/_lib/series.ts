@@ -1,17 +1,26 @@
 import { studentApi } from "@/lib/client"
 import type { Scope } from "./scope"
 
+type Series = { id: number; hasReviewed: boolean }
+
 // Whether the student has a whole series, or only opened a free test inside it.
 // Null when that cannot be read, which is treated as having it.
-export async function hasSeries(seriesId: number): Promise<boolean | null> {
+export async function readSeries(
+  seriesId: number
+): Promise<{ owned: boolean | null; hasReviewed: boolean }> {
   try {
-    const res = await studentApi<{ enrolledTests: { id: number }[] }>(
+    const res = await studentApi<{ enrolledTests: Series[] }>(
       "student/enrolled-tests"
     )
-    return res.enrolledTests.some((t) => t.id === seriesId)
+    const series = res.enrolledTests.find((t) => t.id === seriesId)
+    return { owned: !!series, hasReviewed: series?.hasReviewed ?? false }
   } catch {
-    return null
+    return { owned: null, hasReviewed: false }
   }
+}
+
+export async function hasSeries(seriesId: number) {
+  return (await readSeries(seriesId)).owned
 }
 
 export function storeSeriesHref(scope: Scope, seriesId: number) {

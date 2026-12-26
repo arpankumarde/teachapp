@@ -1,6 +1,5 @@
-import { api } from "./api"
-import { itemsOf, SECTIONS, teacherTag, type Profile } from "./catalog"
-import { BUNDLE_KIND } from "./details"
+import { itemsOf, SECTIONS, type Profile } from "./catalog"
+import { BUNDLE_KIND, readDetails } from "./details"
 import {
   effectivePrice,
   listPrice,
@@ -25,11 +24,8 @@ type BundleRow = { type?: string; slug?: string; id?: number; price?: number }
 
 async function bundleItems(slug: string, teacherSlug: string) {
   try {
-    const data = await api<{ items?: BundleRow[] }>(
-      `bundles/details?slug=${encodeURIComponent(slug)}`,
-      { revalidate: 300, tags: [teacherTag(teacherSlug)] }
-    )
-    return Array.isArray(data.items) ? data.items : []
+    const { items } = await readDetails("bundle", slug, teacherSlug)
+    return Array.isArray(items) ? (items as BundleRow[]) : []
   } catch {
     return []
   }

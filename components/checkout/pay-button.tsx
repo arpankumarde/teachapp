@@ -99,6 +99,7 @@ export function PayButton({
           <>
             <input type="hidden" name="kind" value={from.kind} />
             <input type="hidden" name="slug" value={from.slug} />
+            <input type="hidden" name="plan" value={from.plan ?? ""} />
           </>
         )}
         <input type="hidden" name="items" value={items} />

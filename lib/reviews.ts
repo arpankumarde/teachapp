@@ -1,4 +1,6 @@
 import { api } from "./api"
+import { FRESH, query, readCatalog } from "./catalog-cache"
+import { loadTestReviews } from "./catalog-queries"
 import { teacherTag } from "./catalog"
 import type { Item } from "./product"
 
@@ -58,11 +60,20 @@ export function reviewsFrom(list: unknown): Review[] {
 
 export async function getTestReviews(id: number, teacherSlug: string) {
   try {
-    const data = await api<{ reviews?: unknown }>(
-      `reviews/list?mockTestId=${id}`,
-      { revalidate: 600, tags: [teacherTag(teacherSlug)] }
+    const reviews = await readCatalog<unknown>(
+      teacherSlug,
+      `reviews:${id}`,
+      FRESH.reviews,
+      () => loadTestReviews(query, id),
+      async () =>
+        (
+          await api<{ reviews?: unknown }>(`reviews/list?mockTestId=${id}`, {
+            revalidate: 600,
+            tags: [teacherTag(teacherSlug)],
+          })
+        ).reviews ?? []
     )
-    return reviewsFrom(data.reviews)
+    return reviewsFrom(reviews)
   } catch (e) {
     console.error("[reviews]", id, e instanceof Error ? e.message : e)
     return []

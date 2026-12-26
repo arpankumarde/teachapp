@@ -14,7 +14,12 @@ export default async function CheckoutPage({
   searchParams,
 }: PageProps<"/checkout/[kind]/[slug]">) {
   const { kind, slug } = await params
-  const from = fromSegments([kind, decodeURIComponent(slug)])
+  const { code, plan } = await searchParams
+  const from = fromSegments([
+    kind,
+    decodeURIComponent(slug),
+    typeof plan === "string" ? plan : "",
+  ])
   if (!from || from === "cart") notFound()
   const { item } = await getStoreItem(from.kind, from.slug)
   if (effectivePrice(item) === 0)
@@ -24,8 +29,8 @@ export default async function CheckoutPage({
     <Checkout
       from={from}
       title="Checkout"
-      lines={[{ kind: from.kind, item }]}
-      code={readCode((await searchParams).code)}
+      lines={[{ kind: from.kind, item, plan: from.plan }]}
+      code={readCode(code)}
     />
   )
 }

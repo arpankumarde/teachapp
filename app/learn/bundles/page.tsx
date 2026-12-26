@@ -18,13 +18,16 @@ import {
   ItemTitle,
 } from "@/components/ui/item"
 import { studentApi } from "@/lib/client"
-import { useScope } from "../_lib/scope"
+import { AccessNote } from "../_components/access-note"
+import { saleHref, useScope } from "../_lib/scope"
 import { useStudentLoad } from "../_lib/student"
 
 type Bundle = {
   id: number
   title: string
+  slug: string
   enrolledAt: string | null
+  accessExpiresAt: string | null
   teacherName: string
   courses: { id: number; title: string; completionPercentage?: number | null }[]
   mockTests: { id: number; title: string; isEnrolled: boolean }[]
@@ -94,7 +97,11 @@ export default function BundlesPage() {
             <CardTitle>{b.title}</CardTitle>
             <CardDescription>Joined {date(b.enrolledAt)}</CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-col gap-4">
+            <AccessNote
+              expiresAt={b.accessExpiresAt}
+              storeHref={saleHref(scope, "bundle", b)}
+            />
             <ItemGroup className="gap-2">
               {rowsOf(b).map((r) => {
                 const body = (

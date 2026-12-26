@@ -15,6 +15,25 @@ export type Scope = {
   bundleIds: number[] | null
   // Test series on sale here, for students who took a free test inside one.
   series: Pick<Item, "id" | "slug" | "title" | "totalTests">[]
+  liveTitles: string[]
+}
+
+const ON_SALE = {
+  test: "testIds",
+  course: "courseIds",
+  notes: "productIds",
+  bundle: "bundleIds",
+} as const
+
+// The item's product page, or null when it is not on sale on this site.
+export function saleHref(
+  scope: Scope,
+  kind: keyof typeof ON_SALE,
+  item: { id: number; slug: string }
+) {
+  return scope[ON_SALE[kind]]?.includes(item.id)
+    ? `/${kind}/${encodeURIComponent(item.slug)}`
+    : null
 }
 
 const ScopeContext = createContext<Scope | null>(null)

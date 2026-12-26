@@ -16,16 +16,20 @@ export class ClientApiError extends Error {
   }
 }
 
-
 export async function call<T = unknown>(
   audience: Audience,
   path: string,
-  body?: unknown
+  body?: unknown,
+  // A few newer Testkart endpoints take the body as it is.
+  { plain = false }: { plain?: boolean } = {}
 ): Promise<T> {
   const res = await fetch(`/api/${audience}/${path.replace(/^\/+/, "")}`, {
     method: body === undefined ? "GET" : "POST",
     headers: { "Content-Type": "application/json", "x-teachapp": "1" },
-    body: body === undefined ? undefined : JSON.stringify({ json: body }),
+    body:
+      body === undefined
+        ? undefined
+        : JSON.stringify(plain ? body : { json: body }),
   })
   const text = await res.text()
   let data: unknown = null
@@ -44,8 +48,11 @@ export async function call<T = unknown>(
 export const teacherApi = <T = unknown>(path: string, body?: unknown) =>
   call<T>("teacher", path, body)
 
-export const studentApi = <T = unknown>(path: string, body?: unknown) =>
-  call<T>("student", path, body)
+export const studentApi = <T = unknown>(
+  path: string,
+  body?: unknown,
+  options?: { plain?: boolean }
+) => call<T>("student", path, body, options)
 
 export function qs(
   params: Record<string, string | number | boolean | null | undefined>

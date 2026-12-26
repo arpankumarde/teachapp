@@ -29,10 +29,51 @@ export async function cacheGet<T>(key: string): Promise<T | null> {
   }
 }
 
-export async function cacheSet(key: string, value: unknown, ttlSeconds: number) {
+export async function cacheSet(
+  key: string,
+  value: unknown,
+  ttlSeconds: number
+) {
   try {
     await client()?.set(key, JSON.stringify(value), "EX", ttlSeconds)
   } catch {}
+}
+
+// Many small values that are forgotten together. The time limit runs from the first one saved.
+export async function cacheGetField<T>(
+  key: string,
+  field: string
+): Promise<T | null> {
+  try {
+    const raw = await client()?.hget(key, field)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch {
+    return null
+  }
+}
+
+export async function cacheSetField(
+  key: string,
+  field: string,
+  value: unknown,
+  ttlSeconds: number
+) {
+  try {
+    await client()
+      ?.multi()
+      .hset(key, field, JSON.stringify(value))
+      .expire(key, ttlSeconds, "NX")
+      .exec()
+  } catch {}
+}
+
+export function hasRedis() {
+  return !!process.env.REDIS_URL
+}
+
+// Throws when Redis does not answer. For the health check.
+export async function pingRedis() {
+  await client()?.ping()
 }
 
 export async function cacheDel(...keys: string[]) {

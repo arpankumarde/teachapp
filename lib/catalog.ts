@@ -1,5 +1,8 @@
+import { cache } from "react"
 import { notFound } from "next/navigation"
 import { api, ApiError } from "./api"
+import { FRESH, query, readCatalog } from "./catalog-cache"
+import { loadProfile } from "./catalog-queries"
 import { requireStore, type StoreContext } from "./store"
 import { effectivePrice, type Item, type Kind, type Shelf } from "./product"
 
@@ -90,12 +93,18 @@ export function teacherTag(slug: string) {
   return `teacher:${slug}`
 }
 
-export async function getProfile(slug: string) {
-  return api<Profile>(
-    `teachers/profile?teacherSlug=${encodeURIComponent(slug)}`,
-    { tags: [teacherTag(slug)] }
+export const getProfile = cache((slug: string) =>
+  readCatalog<Profile>(
+    slug,
+    "profile",
+    FRESH.profile,
+    async () => (await loadProfile(query, slug)) as Profile | null,
+    () =>
+      api<Profile>(`teachers/profile?teacherSlug=${encodeURIComponent(slug)}`, {
+        tags: [teacherTag(slug)],
+      })
   )
-}
+)
 
 // The shared profile above is cached for everyone, so a student's own follow is
 // asked for separately.

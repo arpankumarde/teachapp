@@ -3,6 +3,7 @@ import Link from "next/link"
 import { TONES, type Tone } from "@/components/site/tone"
 import { buttonVariants } from "@/components/ui/button"
 import { getStoreProfile, itemsOf } from "@/lib/catalog"
+import { hasEnded } from "@/lib/plans"
 import { getUser } from "@/lib/session"
 import { cn } from "@/lib/utils"
 import {
@@ -38,10 +39,14 @@ function firstName(name: string | null | undefined) {
   return name.trim().split(/\s+/)[0]
 }
 
-function unfinishedFirst<T>(rows: T[], percent: (row: T) => number) {
-  return [...rows].sort(
-    (a, b) => Number(percent(a) >= 100) - Number(percent(b) >= 100)
-  )
+// Then finished ones, then those whose access has ended.
+function unfinishedFirst<T extends { accessExpiresAt: string | null }>(
+  rows: T[],
+  percent: (row: T) => number
+) {
+  const rank = (row: T) =>
+    hasEnded(row.accessExpiresAt) ? 2 : Number(percent(row) >= 100)
+  return [...rows].sort((a, b) => rank(a) - rank(b))
 }
 
 function Panel({
@@ -118,7 +123,7 @@ export default async function LearnDashboard() {
   const next = [
     ...(testRows ?? []).map(testCard),
     ...(courseRows ?? []).map(courseCard),
-  ].find((c) => (c.progress ?? 0) < 100)
+  ].find((c) => !c.ended && (c.progress ?? 0) < 100)
   const name = firstName(user?.displayName)
 
   return (

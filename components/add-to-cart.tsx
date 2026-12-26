@@ -13,18 +13,21 @@ const SIZE = "h-12 w-full text-base"
 export function AddToCart({
   kind,
   slug,
+  plan,
   inCart,
 }: {
   kind: string
   slug: string
-  inCart: boolean
+  plan: number | null
+  // "other" when the cart has this item on another access plan.
+  inCart: "same" | "other" | null
 }) {
   const [state, action, pending] = useActionState<CartState, FormData>(
     addToCart,
     {}
   )
 
-  if (inCart)
+  if (inCart === "same")
     return (
       <Link
         href="/cart"
@@ -40,6 +43,7 @@ export function AddToCart({
     <form action={action} className="flex flex-col gap-3">
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="slug" value={slug} />
+      <input type="hidden" name="plan" value={plan ?? ""} />
       <Button
         type="submit"
         variant="outline"
@@ -48,7 +52,11 @@ export function AddToCart({
         disabled={pending}
       >
         <ShoppingCart aria-hidden />
-        {pending ? "Adding..." : "Add to cart"}
+        {pending
+          ? "Please wait..."
+          : inCart === "other"
+            ? "Change the plan in your cart"
+            : "Add to cart"}
       </Button>
       {state.error && (
         <Alert variant="destructive">

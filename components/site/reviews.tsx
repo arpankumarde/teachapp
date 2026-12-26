@@ -1,4 +1,6 @@
 import { MessageSquareReply, Star } from "lucide-react"
+import Link from "next/link"
+import { buttonVariants } from "@/components/ui/button"
 import type { Review } from "@/lib/reviews"
 import { cn } from "@/lib/utils"
 
@@ -135,11 +137,14 @@ export function ReviewsSection({
   average,
   count,
   storeName,
+  writeHref,
 }: {
   reviews: Review[]
   average: number | null
   count: number
   storeName: string
+  // Where a student who has this can review it.
+  writeHref: string | null
 }) {
   const total = count || reviews.length
   const mean =
@@ -147,7 +152,30 @@ export function ReviewsSection({
     (reviews.length
       ? reviews.reduce((n, r) => n + r.rating, 0) / reviews.length
       : null)
-  if (!total || mean === null) return null
+  const heading = (
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h2 id="reviews" className="text-2xl font-bold tracking-[-0.01em]">
+        Ratings and reviews
+      </h2>
+      {writeHref && (
+        <Link
+          href={writeHref}
+          className={buttonVariants({ variant: "outline", size: "lg" })}
+        >
+          Write a review
+        </Link>
+      )}
+    </div>
+  )
+  if (!total || mean === null)
+    return writeHref ? (
+      <section aria-labelledby="reviews">
+        {heading}
+        <p className="mt-3 text-base text-muted-foreground">
+          No one has reviewed this yet. Yours would be the first.
+        </p>
+      </section>
+    ) : null
 
   const written = reviews
     .filter((r) => r.text || r.reply)
@@ -166,9 +194,7 @@ export function ReviewsSection({
       className="scroll-mt-24"
       id="reviews-section"
     >
-      <h2 id="reviews" className="text-2xl font-bold tracking-[-0.01em]">
-        Ratings and reviews
-      </h2>
+      {heading}
       <div className="mt-4 grid gap-6 rounded-2xl border bg-card p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-10 sm:p-6">
         <div className="flex flex-col items-start gap-1.5">
           <p className="text-5xl font-bold tracking-tight tabular-nums">
