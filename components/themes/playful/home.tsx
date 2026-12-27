@@ -64,36 +64,36 @@ function Panel({
     <section
       aria-labelledby={id}
       className={cn(
-        "relative isolate overflow-hidden rounded-3xl border border-(--tone-edge)/35 bg-[color-mix(in_oklab,var(--tone)_45%,#fffdf9)] px-4 pt-6 pb-4 shadow-[0_18px_40px_-30px_rgb(64_51_38/0.4)] sm:px-8 sm:pt-8 sm:pb-6",
+        "relative isolate overflow-hidden rounded-3xl border border-(--tone-edge)/35 bg-[color-mix(in_oklab,var(--tone)_45%,#fffdf9)] px-4 pt-5 pb-3.5 shadow-[0_18px_40px_-30px_rgb(64_51_38/0.4)] sm:px-8 sm:pt-8 sm:pb-6",
         PALETTE[tone]
       )}
     >
       <Blobs />
       <div
         className={cn(
-          "relative flex flex-col gap-6",
+          "relative flex flex-col gap-4 sm:gap-6",
           solo &&
-            "max-sm:gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:items-center lg:gap-8"
+            "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:items-center lg:gap-8"
         )}
       >
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2
               id={id}
-              className="text-[clamp(1.5rem,3vw,2rem)] leading-tight font-extrabold tracking-[-0.02em]"
+              className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.02em] sm:text-[clamp(1.5rem,3vw,2rem)]"
             >
               {title}
             </h2>
             <Squiggle className="mt-1" />
-            <p className="mt-2 text-[0.9375rem] text-muted-foreground">
+            <p className="mt-1.5 text-sm text-muted-foreground sm:mt-2 sm:text-[0.9375rem]">
               {lede}
             </p>
           </div>
           <KindArt
             kind={tone}
             className={cn(
-              "hidden w-28 shrink-0 min-[26rem]:block sm:w-32",
-              solo && "w-20 sm:w-24 lg:hidden"
+              "hidden w-20 shrink-0 min-[26rem]:block sm:w-32",
+              solo && "sm:w-24 lg:hidden"
             )}
           />
         </div>
@@ -132,7 +132,7 @@ function SoloCard({ item, kind }: { item: Item; kind: Kind }) {
           </span>
           <Popularity item={item} />
         </span>
-        <h3 className="line-clamp-2 text-base leading-snug font-bold tracking-[-0.01em] group-hover:text-primary sm:text-xl">
+        <h3 className="line-clamp-2 text-[0.9375rem] leading-snug font-bold tracking-[-0.01em] group-hover:text-primary sm:text-xl">
           {item.title}
         </h3>
         <Facts item={item} max={4} />
@@ -174,7 +174,7 @@ function Heading({
     <div className="flex items-end justify-between gap-4">
       <h2
         id={id}
-        className="text-[clamp(1.5rem,3vw,2rem)] leading-tight font-extrabold tracking-[-0.02em]"
+        className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.02em] sm:text-[clamp(1.5rem,3vw,2rem)]"
       >
         {children}
       </h2>
@@ -213,16 +213,16 @@ function Sections({ index }: Pick<HomeData, "index">) {
           >
             <Link
               href={row.href}
-              className="group flex h-full flex-col gap-4 p-5 transition-colors outline-none hover:bg-(--tone) focus-visible:bg-(--tone) focus-visible:ring-3 focus-visible:ring-(--tone-edge) focus-visible:ring-inset lg:py-7 @[15rem]:flex-row @[15rem]:items-center"
+              className="group flex h-full flex-col gap-3.5 px-4 py-3 transition-colors outline-none hover:bg-(--tone) focus-visible:bg-(--tone) focus-visible:ring-3 focus-visible:ring-(--tone-edge) focus-visible:ring-inset sm:gap-4 sm:p-5 lg:py-7 @[15rem]:flex-row @[15rem]:items-center"
             >
-              <span className="flex size-13 shrink-0 items-center justify-center rounded-2xl bg-(--tone) text-(--tone-ink) transition-colors group-hover:bg-card group-focus-visible:bg-card">
-                <SectionIcon kind={row.kind} className="size-6" />
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--tone) text-(--tone-ink) transition-colors group-hover:bg-card group-focus-visible:bg-card sm:size-13 sm:rounded-2xl">
+                <SectionIcon kind={row.kind} className="size-5 sm:size-6" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-heading text-lg leading-tight font-bold tracking-[-0.01em]">
+                <span className="block font-heading text-base leading-tight font-bold tracking-[-0.01em] sm:text-lg">
                   {row.label}
                 </span>
-                <span className="mt-1 block text-[0.9375rem] text-muted-foreground group-hover:text-(--tone-ink)">
+                <span className="mt-0.5 block text-[0.8125rem] text-muted-foreground group-hover:text-(--tone-ink) sm:mt-1 sm:text-[0.9375rem]">
                   {row.count} {row.count === 1 ? "product" : "products"}
                 </span>
               </span>
@@ -246,17 +246,17 @@ function Exams({ shelves }: { shelves: Shelf[] }) {
   if (counts.size < 2) return null
   const exams = [...counts].sort((a, b) => b[1] - a[1]).slice(0, EXAMS)
   return (
-    <section aria-labelledby="exams" className="flex flex-col gap-4">
+    <section aria-labelledby="exams" className="flex flex-col gap-3 sm:gap-4">
       <Heading id="exams">Shop by exam</Heading>
-      <ul className="flex flex-wrap gap-2.5">
+      <ul className="flex flex-wrap gap-2 sm:gap-2.5">
         {exams.map(([name, count], n) => (
           <li key={name} className={cycleTone(n)}>
             <Link
               href={`/shop?exam=${encodeURIComponent(name)}`}
-              className="flex items-center gap-2 rounded-[1.25rem_1.25rem_1.25rem_0.5rem] border border-(--tone-edge)/60 bg-(--tone) px-4 py-2 font-semibold text-(--tone-ink) transition-colors outline-none hover:bg-(--tone-pop) focus-visible:ring-3 focus-visible:ring-ring/40"
+              className="flex items-center gap-2 rounded-[1.25rem_1.25rem_1.25rem_0.5rem] border border-(--tone-edge)/60 bg-(--tone) px-3 py-1.5 text-sm font-semibold text-(--tone-ink) transition-colors outline-none hover:bg-(--tone-pop) focus-visible:ring-3 focus-visible:ring-ring/40 sm:px-4 sm:py-2 sm:text-base"
             >
               {name}
-              <span className="rounded-full bg-card px-2 text-sm tabular-nums">
+              <span className="rounded-full bg-card px-1.5 text-xs tabular-nums sm:px-2 sm:text-sm">
                 {count}
               </span>
             </Link>
@@ -291,7 +291,7 @@ function Bestseller({ item, kind }: { item: Item; kind: Kind }) {
           </span>
           <Popularity item={item} />
         </span>
-        <h3 className="line-clamp-2 text-lg leading-snug font-bold tracking-[-0.01em] group-hover:text-primary sm:text-xl">
+        <h3 className="line-clamp-2 text-base leading-snug font-bold tracking-[-0.01em] group-hover:text-primary sm:text-xl">
           {item.title}
         </h3>
         <Facts item={item} max={4} />
@@ -321,7 +321,9 @@ function ShelfPanel({ shelf }: { shelf: Shelf }) {
         products={rest.map((item) => ({ item, kind }))}
         heading={
           best ? (
-            <h3 className="text-lg font-bold">More {label.toLowerCase()}</h3>
+            <h3 className="text-base font-bold sm:text-lg">
+              More {label.toLowerCase()}
+            </h3>
           ) : null
         }
         more={
@@ -373,7 +375,9 @@ export function PlayfulHome({
         subjects={subjects}
       />
 
-      <div className={cn(CONTAINER, "flex flex-col gap-12 pt-10 sm:pt-12")}>
+      <div
+        className={cn(CONTAINER, "flex flex-col gap-8 pt-7 sm:gap-12 sm:pt-12")}
+      >
         {store.banners.length > 0 && (
           <Banners slides={slides} variant="banner" />
         )}
@@ -411,18 +415,18 @@ export function PlayfulHome({
         {live !== null && (
           <section
             className={cn(
-              "flex flex-col gap-5 rounded-3xl border border-(--tone-edge) bg-(--tone) p-6 sm:flex-row sm:items-center sm:px-8",
+              "flex flex-col gap-4 rounded-3xl border border-(--tone-edge) bg-(--tone) p-5 sm:flex-row sm:items-center sm:gap-5 sm:px-8 sm:py-6",
               PALETTE.course
             )}
           >
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-(--tone-edge) bg-card text-(--tone-ink)">
-              <Video className="size-7" aria-hidden />
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-(--tone-edge) bg-card text-(--tone-ink) sm:size-14 sm:rounded-2xl">
+              <Video className="size-5.5 sm:size-7" aria-hidden />
             </span>
             <div className="sm:me-auto">
-              <h2 className="text-xl font-extrabold tracking-tight sm:text-2xl">
+              <h2 className="text-lg leading-snug font-extrabold tracking-tight sm:text-2xl">
                 1:1 live classes with {teacherName}
               </h2>
-              <p className="mt-1">
+              <p className="mt-1 text-[0.9375rem] sm:text-base">
                 Trial classes from {rupees(live)}. Pick a slot that suits you.
               </p>
             </div>
@@ -430,7 +434,7 @@ export function PlayfulHome({
               href="/one-on-one"
               className={cn(
                 buttonVariants({ size: "lg" }),
-                "h-12 w-fit px-6 text-base"
+                "w-fit px-5 sm:h-12 sm:px-6 sm:text-base"
               )}
             >
               Book a class
@@ -439,9 +443,12 @@ export function PlayfulHome({
         )}
 
         {quotes.length > 0 && (
-          <section aria-labelledby="students" className="flex flex-col gap-5">
+          <section
+            aria-labelledby="students"
+            className="flex flex-col gap-3.5 sm:gap-5"
+          >
             <Heading id="students">What students say</Heading>
-            <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
               {quotes.map((q, n) => (
                 <li
                   key={`${q.item.id}-${q.id}`}
@@ -463,7 +470,10 @@ export function PlayfulHome({
         )}
 
         {posts.length > 0 && (
-          <section aria-labelledby="blog" className="flex flex-col gap-5">
+          <section
+            aria-labelledby="blog"
+            className="flex flex-col gap-3.5 sm:gap-5"
+          >
             <Heading
               id="blog"
               more={
@@ -482,30 +492,33 @@ export function PlayfulHome({
           <section
             aria-labelledby="about"
             className={cn(
-              "relative isolate overflow-hidden rounded-3xl border border-(--tone-edge)/40 bg-(--tone) p-6 sm:p-10",
+              "relative isolate overflow-hidden rounded-3xl border border-(--tone-edge)/40 bg-(--tone) p-5 sm:p-10",
               PALETTE.notes
             )}
           >
             <Blobs />
-            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
+            <div className="relative flex flex-col gap-3.5 sm:flex-row sm:items-start sm:gap-8">
               {store.avatarUrl && (
-                <Avatar className="size-20 shrink-0 ring-4 ring-card sm:size-28">
+                <Avatar className="size-14 shrink-0 ring-4 ring-card sm:size-28">
                   <AvatarImage src={store.avatarUrl} alt="" />
                 </Avatar>
               )}
               <div className="max-w-3xl">
                 <h2
                   id="about"
-                  className="text-[clamp(1.5rem,3vw,2rem)] leading-tight font-extrabold tracking-[-0.02em]"
+                  className="text-[1.375rem] leading-tight font-extrabold tracking-[-0.02em] sm:text-[clamp(1.5rem,3vw,2rem)]"
                 >
                   About {store.name}
                 </h2>
-                <p className="mt-3 text-base leading-relaxed text-pretty sm:text-lg">
+                <p className="mt-2 text-[0.9375rem] leading-relaxed text-pretty sm:mt-3 sm:text-lg">
                   {intro}
                 </p>
                 <Link
                   href="/about"
-                  className={cn(buttonVariants({ size: "lg" }), "mt-5 px-5")}
+                  className={cn(
+                    buttonVariants({ size: "lg" }),
+                    "mt-4 px-5 sm:mt-5"
+                  )}
                 >
                   Read more and get in touch
                 </Link>

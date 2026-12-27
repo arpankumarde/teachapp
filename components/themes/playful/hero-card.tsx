@@ -55,7 +55,7 @@ function Price({ item, large }: { item: Item; large?: boolean }) {
       <span
         className={cn(
           "font-heading leading-none font-bold tabular-nums",
-          large ? "text-3xl" : "text-xl"
+          large ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"
         )}
       >
         {rupees(effectivePrice(item))}
@@ -77,29 +77,29 @@ export function LeadBlock({ item, kind, tone }: Props) {
       href={`/${kind}/${item.slug}`}
       className={cn(
         BLOCK,
-        "flex flex-col gap-5 rounded-[1.75rem] p-4 sm:rounded-[2rem] sm:p-6",
+        "flex flex-col gap-3.5 rounded-3xl p-3.5 sm:gap-5 sm:rounded-[2rem] sm:p-6",
         PALETTE[tone]
       )}
     >
       <Cover item={item} kind={kind} className="w-full rounded-2xl" />
       <span className="flex flex-1 flex-col gap-1.5 px-1">
-        <span className="flex items-center justify-between gap-3 text-sm font-semibold text-(--tone-ink)">
+        <span className="flex items-center justify-between gap-3 text-[0.8125rem] font-semibold text-(--tone-ink) sm:text-sm">
           <span className="first-letter:uppercase">{KIND_NOUN[kind]}</span>
           <Popularity item={item} />
         </span>
-        <span className="line-clamp-3 font-heading text-xl leading-snug font-bold tracking-[-0.015em] sm:text-2xl">
+        <span className="line-clamp-3 font-heading text-[1.0625rem] leading-snug font-bold tracking-[-0.015em] sm:text-2xl">
           {item.title}
         </span>
-        <span className="mt-1.5 block [&_ul]:text-[0.9375rem] [&_ul]:text-foreground">
+        <span className="mt-0.5 block sm:mt-1.5 [&_ul]:text-foreground sm:[&_ul]:text-[0.9375rem]">
           <Facts item={item} max={4} />
         </span>
       </span>
-      <span className="flex flex-wrap items-center justify-between gap-4 px-1 pb-1">
+      <span className="flex items-center justify-between gap-3 px-1 pb-1 sm:flex-wrap sm:gap-4">
         <Price item={item} large />
         <span
           className={cn(
             buttonVariants({ size: "lg" }),
-            "h-11 px-5 group-hover:bg-primary-hover"
+            "px-4 group-hover:bg-primary-hover sm:h-11 sm:px-5"
           )}
         >
           View {KIND_NOUN[kind]}
@@ -115,21 +115,21 @@ export function SideBlock({ item, kind, tone }: Props) {
       href={`/${kind}/${item.slug}`}
       className={cn(
         BLOCK,
-        "flex flex-row-reverse items-stretch justify-between gap-4 rounded-3xl p-4 sm:max-lg:flex-col sm:max-lg:justify-start lg:p-5",
+        "flex flex-row-reverse items-stretch justify-between gap-3 rounded-[1.25rem] p-3.5 sm:gap-4 sm:rounded-3xl sm:p-4 sm:max-lg:flex-col sm:max-lg:justify-start lg:p-5",
         PALETTE[tone]
       )}
     >
       <Cover
         item={item}
         kind={kind}
-        className="w-36 shrink-0 self-center rounded-xl sm:max-lg:w-full"
+        className="w-28 shrink-0 self-center rounded-xl sm:max-lg:w-full lg:w-36"
       />
-      <span className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+      <span className="flex min-w-0 flex-1 flex-col justify-between gap-2 sm:gap-3">
         <span>
-          <span className="block text-[0.8125rem] font-semibold text-(--tone-ink) first-letter:uppercase">
+          <span className="block text-xs font-semibold text-(--tone-ink) first-letter:uppercase sm:text-[0.8125rem]">
             {KIND_NOUN[kind]}
           </span>
-          <span className="mt-1 line-clamp-4 leading-snug font-semibold group-hover:underline">
+          <span className="mt-0.5 line-clamp-3 text-[0.9375rem] leading-snug font-semibold group-hover:underline sm:mt-1 sm:line-clamp-4 sm:text-base">
             {item.title}
           </span>
         </span>

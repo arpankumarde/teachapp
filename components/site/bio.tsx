@@ -71,7 +71,7 @@ function Topics({ topics }: { topics: Topic[] }) {
       {topics.map((topic, i) => (
         <div key={i} className="flex min-w-0 flex-col gap-5">
           {topic.heading && (
-            <h3 className="text-xl leading-snug font-bold tracking-[-0.01em]">
+            <h3 className="text-lg leading-snug font-bold tracking-[-0.01em] sm:text-xl">
               {topic.heading}
             </h3>
           )}
@@ -149,14 +149,14 @@ export function Bio({
   folded: BioBlock[]
 }) {
   return (
-    <section aria-labelledby="bio" className="flex flex-col gap-5">
+    <section aria-labelledby="bio" className="flex flex-col gap-3.5 sm:gap-5">
       <h2
         id="bio"
-        className="text-[clamp(1.5rem,3vw,2rem)] leading-tight font-bold tracking-[-0.02em] text-balance wrap-anywhere"
+        className="text-[1.375rem] leading-tight font-bold tracking-[-0.02em] text-balance wrap-anywhere sm:text-[clamp(1.5rem,3vw,2rem)]"
       >
         {title}
       </h2>
-      <div className="rounded-[1.75rem] border bg-card p-6 text-base leading-relaxed text-pretty wrap-anywhere sm:p-8 lg:p-10 lg:text-[1.0625rem]">
+      <div className="rounded-3xl border bg-card p-5 text-[0.9375rem] leading-relaxed text-pretty wrap-anywhere sm:p-8 sm:text-base lg:p-10 lg:text-[1.0625rem]">
         <Runs blocks={body} />
         {folded.length > 0 && (
           <details className="group mt-8 border-t pt-8">

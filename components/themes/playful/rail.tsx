@@ -15,7 +15,7 @@ import type { Item, Kind } from "@/lib/product"
 import { cn } from "@/lib/utils"
 
 const ARROW =
-  "flex size-9 items-center justify-center rounded-full border border-(--tone-edge) bg-(--tone) text-(--tone-ink) outline-none hover:bg-(--tone-pop) focus-visible:ring-3 focus-visible:ring-ring/40 disabled:border-dashed disabled:bg-transparent disabled:opacity-50"
+  "flex size-8 items-center sm:size-9 justify-center rounded-full border border-(--tone-edge) bg-(--tone) text-(--tone-ink) outline-none hover:bg-(--tone-pop) focus-visible:ring-3 focus-visible:ring-ring/40 disabled:border-dashed disabled:bg-transparent disabled:opacity-50"
 
 // A row of products that slides sideways, under a heading.
 export function Rail({
@@ -46,7 +46,7 @@ export function Rail({
   }, [api])
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 sm:gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">{heading}</div>
         <div className="ms-auto flex items-center gap-2">
@@ -73,7 +73,10 @@ export function Rail({
             </>
           )}
           {more && (
-            <Link href={more.href} className={cn(buttonVariants(), "ms-1")}>
+            <Link
+              href={more.href}
+              className={cn(buttonVariants(), "ms-1 max-sm:h-8")}
+            >
               {more.label}
               <ArrowRight aria-hidden />
             </Link>

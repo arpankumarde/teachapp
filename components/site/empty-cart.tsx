@@ -30,12 +30,14 @@ export function EmptyCart({
   const shop = shelves.length ? "/shop" : "/"
 
   return (
-    <div className={cn(CONTAINER, "flex flex-col gap-10 pt-4 sm:pt-6")}>
-      <section className="flex flex-col items-center gap-x-12 gap-y-5 rounded-2xl border bg-tint px-5 py-8 text-center sm:flex-row sm:px-12 sm:text-start">
+    <div
+      className={cn(CONTAINER, "flex flex-col gap-8 pt-3 sm:gap-10 sm:pt-6")}
+    >
+      <section className="flex flex-col items-center gap-x-12 gap-y-5 rounded-2xl border bg-tint px-5 py-6 text-center sm:flex-row sm:px-12 sm:py-8 sm:text-start">
         <CartArt className="w-32 shrink-0 sm:w-44" />
         <div className="flex min-w-0 flex-col items-center sm:items-start">
           <CheckoutHeading>Your cart is empty</CheckoutHeading>
-          <p className="mt-2 max-w-md text-base leading-relaxed text-pretty sm:text-lg">
+          <p className="mt-2 max-w-md text-[0.9375rem] leading-relaxed text-pretty sm:text-lg">
             {signedIn
               ? "Add test series, courses and study notes, then pay for them together."
               : "Sign in to browse the store, add what you need and pay for it all together."}
@@ -57,7 +59,7 @@ export function EmptyCart({
         <section aria-labelledby="popular" className="flex flex-col gap-4">
           <h2
             id="popular"
-            className="text-2xl font-bold tracking-[-0.01em] sm:text-[1.75rem]"
+            className="text-[1.375rem] font-bold tracking-[-0.01em] sm:text-[1.75rem]"
           >
             Popular in the store
           </h2>

@@ -26,23 +26,23 @@ export function PlayfulFooter({
   const columns = footerColumns({ browse, policies, signedIn })
   return (
     <footer className="px-2 py-2 sm:px-4 sm:py-4">
-      <div className="mx-auto max-w-7xl rounded-[1.75rem] bg-[#222429] px-5 py-8 text-white sm:rounded-[2rem] sm:px-10 sm:py-11">
+      <div className="mx-auto max-w-7xl rounded-3xl bg-[#222429] px-5 py-6 text-white sm:rounded-[2rem] sm:px-10 sm:py-11">
         <div
           className={cn(
-            "grid gap-x-10 gap-y-10 pb-9 sm:pb-11",
+            "grid gap-x-10 gap-y-7 pb-7 sm:gap-y-10 sm:pb-11",
             columns.length === 3
               ? "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.85fr)] xl:gap-x-20"
               : "lg:grid-cols-2"
           )}
         >
-          <div className="flex flex-col items-start gap-6">
+          <div className="flex flex-col items-start gap-5 sm:gap-6">
             <div className="flex max-w-md flex-col gap-3">
               <BrandMark
                 brand={brand}
                 className="[&_[data-slot=avatar]]:ring-2 [&_[data-slot=avatar]]:ring-white [&>span:last-child]:font-heading [&>span:last-child]:font-extrabold"
               />
               {brand.tagline && (
-                <p className="text-[0.9375rem] leading-relaxed text-pretty text-footer-muted">
+                <p className="text-sm leading-relaxed text-pretty text-footer-muted sm:text-[0.9375rem]">
                   {brand.tagline}
                 </p>
               )}
@@ -52,7 +52,7 @@ export function PlayfulFooter({
                 href="/shop"
                 className={cn(
                   buttonVariants({ size: "lg" }),
-                  "h-12 px-6 text-base"
+                  "sm:h-12 sm:px-6 sm:text-base"
                 )}
               >
                 See everything in the store
@@ -71,7 +71,7 @@ export function PlayfulFooter({
                         rel="noopener noreferrer"
                         aria-label={label}
                         title={label}
-                        className="flex size-11 items-center justify-center rounded-full bg-(--tone) text-(--tone-ink) transition-colors outline-none hover:bg-(--tone-pop) focus-visible:ring-3 focus-visible:ring-white"
+                        className="flex size-10 items-center justify-center rounded-full bg-(--tone) text-(--tone-ink) transition-colors outline-none hover:bg-(--tone-pop) focus-visible:ring-3 focus-visible:ring-white sm:size-11"
                       >
                         <Icon className="size-5" aria-hidden />
                       </a>
@@ -84,7 +84,7 @@ export function PlayfulFooter({
 
           <div
             className={cn(
-              "grid grid-cols-2 gap-x-6 gap-y-9 border-footer-line max-lg:border-t max-lg:pt-9",
+              "grid grid-cols-2 gap-x-6 gap-y-7 border-footer-line max-lg:border-t max-lg:pt-7 sm:gap-y-9 sm:max-lg:pt-9",
               columns.length === 3 && "sm:grid-cols-3"
             )}
           >
@@ -93,7 +93,7 @@ export function PlayfulFooter({
                 key={c.title}
                 aria-label={c.title}
                 className={cn(
-                  "text-[0.9375rem] text-footer-muted",
+                  "text-sm text-footer-muted sm:text-[0.9375rem]",
                   // The third column takes the whole second row on a phone.
                   n === 2 && "max-sm:col-span-2"
                 )}
@@ -101,7 +101,7 @@ export function PlayfulFooter({
                 <h2 className="font-bold text-white">{c.title}</h2>
                 <ul
                   className={cn(
-                    "mt-4 grid gap-x-6 gap-y-3",
+                    "mt-3 grid gap-x-6 gap-y-2.5 sm:mt-4 sm:gap-y-3",
                     n === 2 && "max-sm:grid-cols-2"
                   )}
                 >

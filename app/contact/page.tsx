@@ -1,5 +1,14 @@
-import { Clock } from "lucide-react"
+import {
+  Clock,
+  Mail,
+  MapPin,
+  Phone,
+  Store,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react"
 import type { Metadata } from "next"
+import type { ReactNode } from "react"
 import { ContactForm } from "@/components/site/contact-form"
 import { ContactList } from "@/components/site/contact-list"
 import { MessageArt } from "@/components/site/message-art"
@@ -19,29 +28,84 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-const DETAIL = "flex flex-col gap-4 px-5 py-6 sm:px-10 sm:py-8"
-const DETAIL_HEADING = "text-xl font-bold tracking-[-0.01em]"
+// A row under the main panel, in the same two columns: what it is, then its details.
+function DetailRow({
+  id,
+  title,
+  lede,
+  children,
+}: {
+  id: string
+  title: string
+  lede: string
+  children: ReactNode
+}) {
+  return (
+    <section
+      aria-labelledby={id}
+      className="grid gap-4 px-5 py-5 sm:px-10 sm:py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:items-center lg:gap-x-[3.85rem]"
+    >
+      <div>
+        <h2 id={id} className="text-lg font-bold tracking-[-0.01em] sm:text-xl">
+          {title}
+        </h2>
+        <p className="mt-1 text-[0.9375rem] text-pretty text-muted-foreground">
+          {lede}
+        </p>
+      </div>
+      <dl className="grid gap-4 sm:grid-cols-2 sm:gap-6">{children}</dl>
+    </section>
+  )
+}
+
+function Detail({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-paper-test text-paper-test-ink">
+        <Icon className="size-4.5" aria-hidden />
+      </span>
+      <div className="min-w-0">
+        <dt className="text-[0.9375rem] text-muted-foreground">{label}</dt>
+        <dd className="font-medium wrap-anywhere whitespace-pre-line">
+          {children}
+        </dd>
+      </div>
+    </div>
+  )
+}
+
+const DETAIL_LINK =
+  "rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
 
 export default async function ContactPage() {
   const [store, user] = await Promise.all([requireStore(), getUser()])
   const { contact } = store
   const links = contactLinks(contact)
   const officer = contact.grievance
-  const business = [contact.businessName, contact.address].filter(Boolean)
+  const [officerPhone] = contactLinks({ phone: officer?.phone ?? null })
+  const { businessName, address } = contact
 
   return (
     <div className={cn(CONTAINER, "flex flex-col gap-4 pt-4 sm:gap-6 sm:pt-8")}>
       <div className="grid overflow-hidden rounded-3xl border bg-card lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-        <div className="relative isolate flex flex-col justify-between gap-7 overflow-hidden bg-paper-test px-5 py-6 sm:px-10 sm:py-9 lg:gap-10 lg:py-12">
+        <div className="relative isolate flex flex-col justify-between gap-5 overflow-hidden bg-paper-test px-5 py-5 sm:gap-7 sm:px-10 sm:py-9 lg:gap-10 lg:py-12">
           <span
             aria-hidden
             className="absolute -top-20 -right-16 -z-10 size-60 rounded-[46%_54%_60%_40%] bg-background/40"
           />
           <div>
-            <h1 className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.1] font-bold tracking-[-0.02em] text-balance wrap-anywhere">
+            <h1 className="text-2xl leading-[1.1] font-bold tracking-[-0.02em] text-balance wrap-anywhere sm:text-[clamp(1.75rem,3.6vw,2.75rem)]">
               Contact {store.name}
             </h1>
-            <p className="mt-2 max-w-md text-base leading-relaxed text-pretty sm:mt-3 sm:text-lg">
+            <p className="mt-2 max-w-md text-[0.9375rem] leading-relaxed text-pretty sm:mt-3 sm:text-lg">
               Ask about anything in the store, or get help with something you
               have bought.
             </p>
@@ -71,7 +135,7 @@ export default async function ContactPage() {
           )}
         </div>
 
-        <div className="flex flex-col px-5 py-6 sm:px-10 sm:py-9 lg:py-12">
+        <div className="flex flex-col px-5 py-5 sm:px-10 sm:py-9 lg:py-12">
           <ContactForm
             storeName={store.name}
             name={
@@ -84,39 +148,50 @@ export default async function ContactPage() {
         </div>
       </div>
 
-      {(officer || business.length > 0) && (
-        <div className="grid divide-y rounded-3xl border bg-card md:auto-cols-fr md:grid-flow-col md:divide-x md:divide-y-0">
-          {officer && (
-            <section aria-labelledby="grievance" className={DETAIL}>
-              <div className="flex flex-col gap-1">
-                <h2 id="grievance" className={DETAIL_HEADING}>
-                  Grievance officer
-                </h2>
-                <p className="text-muted-foreground">
-                  Handles complaints about this store.
-                </p>
-              </div>
-              <div>
-                <p className="font-semibold">{officer.name}</p>
-                {officer.role && <p>{officer.role}</p>}
-              </div>
-              <ContactList
-                links={contactLinks({
-                  email: officer.email,
-                  phone: officer.phone,
-                })}
-              />
-            </section>
+      {(officer || businessName || address) && (
+        <div className="divide-y rounded-3xl border bg-card">
+          {(businessName || address) && (
+            <DetailRow
+              id="business"
+              title="Business details"
+              lede="Who runs this store."
+            >
+              {businessName && (
+                <Detail icon={Store} label="Business name">
+                  {businessName}
+                </Detail>
+              )}
+              {address && (
+                <Detail icon={MapPin} label="Address">
+                  {address}
+                </Detail>
+              )}
+            </DetailRow>
           )}
-          {business.length > 0 && (
-            <section aria-labelledby="business" className={DETAIL}>
-              <h2 id="business" className={DETAIL_HEADING}>
-                Business details
-              </h2>
-              <address className="leading-relaxed whitespace-pre-line not-italic">
-                {business.join("\n")}
-              </address>
-            </section>
+          {officer && (
+            <DetailRow
+              id="grievance"
+              title="Grievance officer"
+              lede="Handles complaints about this store."
+            >
+              <Detail icon={UserRound} label={officer.role || "Name"}>
+                {officer.name}
+              </Detail>
+              {officer.email && (
+                <Detail icon={Mail} label="Email">
+                  <a href={`mailto:${officer.email}`} className={DETAIL_LINK}>
+                    {officer.email}
+                  </a>
+                </Detail>
+              )}
+              {officerPhone && (
+                <Detail icon={Phone} label="Phone">
+                  <a href={officerPhone.href} className={DETAIL_LINK}>
+                    {officerPhone.value}
+                  </a>
+                </Detail>
+              )}
+            </DetailRow>
           )}
         </div>
       )}

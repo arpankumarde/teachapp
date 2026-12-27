@@ -126,6 +126,15 @@ type Row = {
   connected_domain: string | null
 }
 
+type ContactRow = Pick<
+  Row,
+  | "settings"
+  | "public_email"
+  | "public_phone"
+  | "whatsapp_number"
+  | "website_url"
+>
+
 // Eligibility mirrors Testkart's billing rule (helpers/subscriptionBillingStage.tsx
 // isCurrent): the latest active subscription, inside its period or past it with
 // live autopay for up to 30 days, on an Individual or Business plan.
@@ -197,7 +206,7 @@ function bannersOf(branding: unknown): Banner[] {
 }
 
 // Testkart's helpers/storePages.tsx writes these fields; change both sides together.
-function contactOf(row: Row): Contact {
+function contactOf(row: ContactRow): Contact {
   const website = row.website_url || null
   const saved = (row.settings as { contact?: Record<string, unknown> } | null)
     ?.contact
@@ -297,6 +306,36 @@ function liveStore(row: Row): Resolution {
   }
 }
 
+const CONTACT_BY_TEACHER = `
+  select s.settings, t.public_email, t.public_phone, t.whatsapp_number, t.website_url
+  from teachers t
+  left join stores s on s.teacher_id = t.id
+  where t.id = $1
+  order by s.status = 'active' desc nulls last
+  limit 1`
+
+// The profile API leaves out contact details, so the stub reads the saved ones from
+// the database when there is one.
+async function stubContact(
+  teacherId: number,
+  website: string | null
+): Promise<Contact> {
+  const none = { email: null, phone: null, whatsapp: null, website }
+  if (!hasDatabase()) return none
+  try {
+    const { rows } = await db().query<ContactRow>(CONTACT_BY_TEACHER, [
+      teacherId,
+    ])
+    return rows[0] ? contactOf(rows[0]) : none
+  } catch (e) {
+    console.error(
+      "[store] stub contact lookup failed",
+      e instanceof Error ? e.message : e
+    )
+    return none
+  }
+}
+
 // Development stand-in until the stores table exists: the store name is the teacher's slug.
 async function lookupStub(handle: string): Promise<Resolution> {
   try {
@@ -322,12 +361,7 @@ async function lookupStub(handle: string): Promise<Resolution> {
         displayName: teacher.displayName,
         avatarUrl: teacher.avatarUrl,
         tagline: teacher.tagline,
-        contact: {
-          email: null,
-          phone: null,
-          whatsapp: null,
-          website: teacher.websiteUrl || null,
-        },
+        contact: await stubContact(teacher.id, teacher.websiteUrl || null),
         banners: [],
       },
     }

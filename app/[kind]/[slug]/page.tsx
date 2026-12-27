@@ -95,11 +95,11 @@ export async function generateMetadata({
 }
 
 const PROSE =
-  "text-[1.0625rem] leading-relaxed [&_h1]:mt-6 [&_h1]:mb-2 [&_h1]:text-lg [&_h1]:font-semibold [&_h1]:text-foreground [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:font-semibold [&_h3]:text-foreground [&_li]:mb-1 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:mb-3 [&_strong]:text-foreground [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:ps-5 [&>:first-child]:mt-0 [&>:last-child]:mb-0"
+  "text-[0.9375rem] leading-relaxed sm:text-[1.0625rem] [&_h1]:mt-6 [&_h1]:mb-2 [&_h1]:text-lg [&_h1]:font-semibold [&_h1]:text-foreground [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_h3]:mt-5 [&_h3]:mb-2 [&_h3]:font-semibold [&_h3]:text-foreground [&_li]:mb-1 [&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:ps-5 [&_p]:mb-3 [&_strong]:text-foreground [&_ul]:mb-3 [&_ul]:list-disc [&_ul]:ps-5 [&>:first-child]:mt-0 [&>:last-child]:mb-0"
 
 function Heading({ id, children }: { id: string; children: React.ReactNode }) {
   return (
-    <h2 id={id} className="text-2xl font-bold tracking-[-0.01em]">
+    <h2 id={id} className="text-xl font-bold tracking-[-0.01em] sm:text-2xl">
       {children}
     </h2>
   )
@@ -235,14 +235,14 @@ export default async function ItemPage({
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_23rem]">
         <header
           className={cn(
-            "flex flex-col gap-4 full-bleed pt-5 pb-8 sm:pt-7 sm:pb-10",
+            "flex flex-col gap-3 full-bleed pt-4 pb-6 sm:gap-4 sm:pt-7 sm:pb-10",
             TONES[kind].band
           )}
         >
           <div className="flex items-center justify-between gap-3">
             <Link
               href={`/${section.path}`}
-              className="inline-flex w-fit items-center gap-1 rounded-sm text-base font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
+              className="inline-flex w-fit items-center gap-1 rounded-sm text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40 sm:text-base"
             >
               <ChevronLeft className="size-4" aria-hidden />
               All {section.label.toLowerCase()}
@@ -256,7 +256,7 @@ export default async function ItemPage({
           </div>
           <p
             className={cn(
-              "mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-base font-semibold",
+              "flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold sm:mt-2 sm:gap-x-5 sm:text-base",
               TONES[kind].ink
             )}
           >
@@ -266,15 +266,15 @@ export default async function ItemPage({
             </span>
             {item.examName && <span>{item.examName}</span>}
           </p>
-          <h1 className="text-[clamp(1.75rem,3.8vw,2.75rem)] leading-[1.08] font-bold tracking-[-0.02em] text-balance">
+          <h1 className="text-2xl leading-[1.15] font-bold tracking-[-0.02em] text-balance sm:text-[clamp(1.75rem,3.8vw,2.75rem)] sm:leading-[1.08]">
             {item.title}
           </h1>
           {showSummary && (
-            <p className="max-w-[68ch] text-lg leading-normal text-pretty">
+            <p className="max-w-[68ch] text-[0.9375rem] leading-relaxed text-pretty sm:text-lg sm:leading-normal">
               {plainText(summary)}
             </p>
           )}
-          <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-base font-medium">
+          <ul className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm font-medium sm:gap-x-5 sm:gap-y-2 sm:text-base">
             {rating && (
               <li>
                 <a
@@ -305,7 +305,7 @@ export default async function ItemPage({
           <FactTable
             facts={facts}
             kind={kind}
-            className="w-fit max-w-full divide-border bg-background [&_span:first-child]:text-2xl [&_span:last-child]:text-sm [&>li]:px-4 [&>li]:py-2.5 sm:[&>li]:min-w-28"
+            className="w-fit max-w-full divide-border bg-background [&_span:first-child]:text-xl sm:[&_span:first-child]:text-2xl [&_span:last-child]:text-[0.8125rem] sm:[&_span:last-child]:text-sm [&>li]:px-4 [&>li]:py-2.5 max-sm:[&>li]:flex-auto sm:[&>li]:min-w-28"
           />
         </header>
 
@@ -505,7 +505,7 @@ export default async function ItemPage({
           </div>
         </aside>
 
-        <div className="flex min-w-0 flex-col gap-10">
+        <div className="flex min-w-0 flex-col gap-8 sm:gap-10">
           {details.learn.length > 0 && (
             <section
               aria-labelledby="learn"
@@ -632,7 +632,7 @@ export default async function ItemPage({
         >
           <h2
             id="similar"
-            className="text-2xl font-bold tracking-[-0.01em] sm:text-[1.75rem]"
+            className="text-[1.375rem] font-bold tracking-[-0.01em] sm:text-[1.75rem]"
           >
             You may also like
           </h2>
@@ -751,7 +751,7 @@ function ContentItem({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span
           className={cn(
-            "text-[1.0625rem] leading-snug font-medium",
+            "text-[0.9375rem] leading-snug font-medium sm:text-[1.0625rem]",
             href && "group-hover:text-primary group-hover:underline"
           )}
         >
