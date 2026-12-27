@@ -7,6 +7,7 @@ import {
   TESTKART_WEB_URL,
 } from "./hosts"
 import { cacheDel, cacheGet, cacheSet } from "./redis"
+import { themeOf, type Theme } from "./theme"
 import { trackingOf, type Tracking } from "./tracking"
 
 // Which store a host belongs to, and what a visitor gets there (PLAN.md section 4).
@@ -46,6 +47,7 @@ export type Store = {
   banners: Banner[]
   // Missing on entries cached by an older release.
   tracking?: Tracking
+  theme?: Theme | null
 }
 
 export type Resolution =
@@ -290,6 +292,7 @@ function liveStore(row: Row): Resolution {
       contact: contactOf(row),
       banners: bannersOf(row.branding),
       tracking: trackingOf(row.settings),
+      theme: themeOf(row.branding),
     },
   }
 }

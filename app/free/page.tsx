@@ -24,11 +24,12 @@ export default async function FreePage({ searchParams }: PageProps<"/free">) {
   return (
     <>
       <PageHeader
+        compact
         title="Free to try"
         tone="free"
         lede="Sign in once and these open in your dashboard at no cost. A good way to see how the paid tests and notes are made."
       />
-      <div className={cn(CONTAINER, "pt-8")}>
+      <div className={cn(CONTAINER, "pt-4")}>
         {shelves.length ? (
           <Catalogue
             key={String(exam ?? "")}

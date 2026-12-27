@@ -1,5 +1,6 @@
 "use client"
 
+import { ArrowRight, Mail, Smartphone } from "lucide-react"
 import Script from "next/script"
 import { useActionState, useEffect, useRef, useState } from "react"
 import {
@@ -23,6 +24,7 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { cn } from "@/lib/utils"
 
 const SITE_KEY =
   process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "0x4AAAAAAEgtWbN2NbjRNEKn"
@@ -100,6 +102,7 @@ function SignInSteps({
       if (!widgetId.current) {
         widgetId.current = window.turnstile.render(widget.current, {
           sitekey: SITE_KEY,
+          size: "flexible",
         })
       }
       window.clearInterval(timer)
@@ -169,8 +172,14 @@ function SignInSteps({
       <FieldGroup>
         <Tabs value={method} onValueChange={(v) => setMethod(v as OtpMethod)}>
           <TabsList className="w-full group-data-horizontal/tabs:h-11">
-            <TabsTrigger value="mobile">Mobile</TabsTrigger>
-            <TabsTrigger value="email">Email</TabsTrigger>
+            <TabsTrigger value="mobile">
+              <Smartphone aria-hidden />
+              Mobile
+            </TabsTrigger>
+            <TabsTrigger value="email">
+              <Mail aria-hidden />
+              Email
+            </TabsTrigger>
           </TabsList>
         </Tabs>
         <input type="hidden" name="method" value={method} />
@@ -178,17 +187,33 @@ function SignInSteps({
           <FieldLabel htmlFor="identifier">
             {method === "mobile" ? "Mobile number" : "Email address"}
           </FieldLabel>
-          <Input
-            key={method}
-            id="identifier"
-            className="h-12 px-3.5 text-lg md:text-lg"
-            name="identifier"
-            type={method === "mobile" ? "tel" : "email"}
-            inputMode={method === "mobile" ? "numeric" : "email"}
-            autoComplete={method === "mobile" ? "tel-national" : "email"}
-            maxLength={method === "mobile" ? 10 : undefined}
-            defaultValue={sent.method === method ? sent.identifier : ""}
-          />
+          <div className="relative">
+            {method === "mobile" && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-y-0 start-0 flex w-12 items-center justify-end text-lg text-muted-foreground"
+              >
+                +91
+              </span>
+            )}
+            <Input
+              key={method}
+              id="identifier"
+              className={cn(
+                "h-12 px-3.5 text-lg md:text-lg",
+                method === "mobile" && "ps-14"
+              )}
+              name="identifier"
+              type={method === "mobile" ? "tel" : "email"}
+              inputMode={method === "mobile" ? "numeric" : "email"}
+              autoComplete={method === "mobile" ? "tel-national" : "email"}
+              placeholder={
+                method === "mobile" ? "10 digit number" : "you@example.com"
+              }
+              maxLength={method === "mobile" ? 10 : undefined}
+              defaultValue={sent.method === method ? sent.identifier : ""}
+            />
+          </div>
         </Field>
         {captcha && <div ref={widget} />}
         <FormError message={sent.error} />
@@ -199,6 +224,7 @@ function SignInSteps({
           disabled={sending}
         >
           {sending ? "Sending..." : "Send code"}
+          {!sending && <ArrowRight aria-hidden />}
         </Button>
       </FieldGroup>
     </form>

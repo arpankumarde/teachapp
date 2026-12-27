@@ -6,12 +6,19 @@
 
 @theme inline {
   --font-sans:
-    var(--font-latin), var(--font-devanagari), var(--font-telugu),
+    var(--font-body), var(--font-devanagari), var(--font-telugu),
     var(--font-tamil), var(--font-kannada), var(--font-bangla),
     var(--font-gujarati), var(--font-gurmukhi), var(--font-malayalam),
     var(--font-odia), system-ui, sans-serif;
-  --font-heading: var(--font-sans);
-  --font-display: var(--font-sans);
+  --font-heading:
+    var(--font-title), var(--font-devanagari), var(--font-telugu),
+    var(--font-tamil), var(--font-kannada), var(--font-bangla),
+    var(--font-gujarati), var(--font-gurmukhi), var(--font-malayalam),
+    var(--font-odia), system-ui, sans-serif;
+  --font-display: var(--font-heading);
+  /* Fills only. Text and borders in the primary colour use --primary, so a theme
+     can have pale buttons and still readable links. */
+  --background-color-primary: var(--primary-fill);
   --color-tint: var(--tint);
   --color-saving: var(--saving);
   --color-saving-foreground: var(--saving-foreground);
@@ -81,9 +88,17 @@
 
 /* Light only: there is no dark theme, and the `dark:` variant never matches.
    Ballpoint blue on white, plus one paper colour per product type
-   (components/site/tone.ts), the way exam booklets are colour coded. */
+   (components/site/tone.ts), the way exam booklets are colour coded.
+   These are the classic theme; the others override them below (lib/theme.ts). */
 :root {
   color-scheme: light;
+  --font-body: var(--font-latin);
+  --font-title: var(--font-latin);
+  --primary-fill: var(--primary);
+  /* The shape of buttons (components/ui/button.tsx). */
+  --cta-radius: var(--radius);
+  --cta-line: transparent;
+  --cta-shadow: 0 0 #0000;
   --background: #ffffff;
   --foreground: #171c3b;
   --card: #ffffff;
@@ -139,6 +154,78 @@
   --sidebar-ring: #3d55c4;
 }
 
+/* Playful: Testkart's peach, lavender and mint on warm white. The -edge and -pop
+   colours are the outline and the solid version of each paper. */
+[data-theme="playful"] {
+  --font-body: var(--font-inter);
+  --font-title: var(--font-jakarta);
+  --background: #fffdf9;
+  --foreground: #212736;
+  --card-foreground: #212736;
+  --popover-foreground: #212736;
+  --primary: #903209;
+  --primary-fill: #fdba91;
+  --primary-hover: #ffc9a9;
+  --primary-foreground: #212736;
+  --secondary: #f7f4f0;
+  --secondary-foreground: #212736;
+  --muted: #f7f4f0;
+  --muted-foreground: #5b6170;
+  --accent: #ffe7d6;
+  --accent-foreground: #7c2f0e;
+  --border: #e6e1db;
+  --input: #a49b90;
+  --ring: #d86931;
+  --tint: #fbf5ee;
+  --saving: #cdeedf;
+  --saving-foreground: #194838;
+  --star: #e58a1f;
+  --footer-muted: #bcc0c8;
+  --footer-line: #3a3d45;
+  --sheet-line: #d6cdec;
+  --sheet-row: #f6f3fd;
+  --paper-test: #e9e3f7;
+  --paper-test-ink: #433465;
+  --paper-test-edge: #856eb9;
+  --paper-test-pop: #c0aeea;
+  --paper-course: #d8e9fb;
+  --paper-course-ink: #1c4a73;
+  --paper-course-edge: #4583bb;
+  --paper-course-pop: #96c5ee;
+  --paper-live: #fbdfe6;
+  --paper-live-ink: #7a2740;
+  --paper-live-edge: #c65f7c;
+  --paper-live-pop: #f3aabd;
+  --paper-notes: #d3eee3;
+  --paper-notes-ink: #194838;
+  --paper-notes-edge: #327b60;
+  --paper-notes-pop: #93d3b9;
+  --paper-bundle: #ffe3d0;
+  --paper-bundle-ink: #7c2f0e;
+  --paper-bundle-edge: #d86931;
+  --paper-bundle-pop: #f9b48c;
+  --paper-free: #fdefc6;
+  --paper-free-ink: #5c4200;
+  --paper-free-edge: #bd8b14;
+  --paper-free-pop: #f3d06d;
+  --chart-1: #f57a3d;
+  --chart-2: #22a896;
+  --chart-3: #f4a825;
+  --chart-4: #eb477e;
+  --chart-5: #8f63e9;
+  --radius: 0.875rem;
+  --cta-radius: 1.25rem 1.25rem 1.25rem 0.5rem;
+  --cta-line: #d86931;
+  --cta-shadow: 0 2px 0 0 #d86931;
+  --sidebar: #fbf5ee;
+  --sidebar-foreground: #212736;
+  --sidebar-primary: #903209;
+  --sidebar-accent: #ffe7d6;
+  --sidebar-accent-foreground: #7c2f0e;
+  --sidebar-border: #e6e1db;
+  --sidebar-ring: #d86931;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -153,6 +240,11 @@
   html {
     @apply font-sans;
     text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
   }
   ::selection {
     background: var(--accent);

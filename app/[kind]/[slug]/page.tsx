@@ -17,13 +17,8 @@ import { ClaimButton } from "@/components/claim-button"
 import { JsonLd } from "@/components/site/json-ld"
 import { NotesPreview } from "@/components/site/notes-preview"
 import { PlanPicker } from "@/components/site/plan-picker"
-import {
-  Cover,
-  FactTable,
-  imageOf,
-  Price,
-  ProductCard,
-} from "@/components/site/product"
+import { Cover, FactTable, imageOf, Price } from "@/components/site/product"
+import { ProductCard } from "@/components/site/product-card"
 import { ReviewsSection } from "@/components/site/reviews"
 import { buttonVariants } from "@/components/ui/button"
 import { SectionBadge, SectionIcon } from "@/components/site/section-icon"
@@ -642,11 +637,12 @@ export default async function ItemPage({
             You may also like
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-            {similar.map((p) => (
+            {similar.map((p, n) => (
               <ProductCard
                 key={`${p.kind}-${p.item.id}`}
                 item={p.item}
                 kind={p.kind}
+                n={n}
               />
             ))}
           </div>
@@ -660,7 +656,10 @@ export default async function ItemPage({
           </div>
           <a
             href="#buy"
-            className="inline-flex h-11 shrink-0 items-center rounded-lg bg-primary px-6 text-base font-semibold text-primary-foreground outline-none hover:bg-primary-hover focus-visible:ring-3 focus-visible:ring-ring/40"
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "h-11 px-6 text-base"
+            )}
           >
             {cta}
           </a>

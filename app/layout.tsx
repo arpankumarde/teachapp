@@ -11,18 +11,17 @@ import {
   Anek_Tamil,
   Anek_Telugu,
   Geist_Mono,
+  Inter,
+  Plus_Jakarta_Sans,
 } from "next/font/google"
 
 import "./globals.css"
 import { ClientContext } from "@/components/client-context"
 import { SiteChrome } from "@/components/site/chrome"
-import {
-  SiteFooter,
-  SiteHeader,
-  type Brand,
-  type NavItem,
-} from "@/components/site/shell"
+import type { Brand, NavItem } from "@/components/site/shell"
 import { StoreTrackers } from "@/components/site/store-trackers"
+import { ThemeProvider } from "@/components/site/theme-context"
+import { THEME_PARTS } from "@/components/themes"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { readCart } from "@/lib/cart"
@@ -32,14 +31,21 @@ import { getPosts } from "@/lib/posts"
 import { getUser } from "@/lib/session"
 import { socialLinks } from "@/lib/social-links"
 import { getStore } from "@/lib/store"
+import { getTheme } from "@/lib/store-theme"
 import { cn } from "@/lib/utils"
 
-// One family for every script a teacher writes in. Only Latin is preloaded; the
-// browser fetches the others when a page has text in them.
+// One family for every script a teacher writes in. Only the default theme's Latin
+// fonts are preloaded; the browser fetches the others when a page has text in them.
+const fontInter = Inter({ subsets: ["latin"], variable: "--font-inter" })
+const fontJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-jakarta",
+})
 const fontLatin = Anek_Latin({
   subsets: ["latin"],
   axes: ["wdth"],
   variable: "--font-latin",
+  preload: false,
 })
 const fontDevanagari = Anek_Devanagari({
   subsets: ["devanagari"],
@@ -97,6 +103,8 @@ const fontOdia = Anek_Odia({
 })
 
 const FONT_VARIABLES = [
+  fontInter,
+  fontJakarta,
   fontLatin,
   fontDevanagari,
   fontTelugu,
@@ -155,7 +163,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const [site, user] = await Promise.all([getSite(), getUser()])
+  const [site, user, theme] = await Promise.all([
+    getSite(),
+    getUser(),
+    getTheme(),
+  ])
+  const { Header, Footer } = THEME_PARTS[theme]
   const cart = site?.profile ? await readCart(site.profile) : []
   const brand: Brand = {
     name: site?.store.name ?? "TeachApp",
@@ -183,6 +196,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      data-theme={theme}
       className={cn(
         "antialiased",
         FONT_VARIABLES,
@@ -195,33 +209,35 @@ export default async function RootLayout({
         {site?.store.tracking && (
           <StoreTrackers tracking={site.store.tracking} />
         )}
-        <TooltipProvider>
-          <Toaster>
-            <SiteChrome
-              header={
-                <SiteHeader
-                  brand={brand}
-                  nav={browse}
-                  signedIn={!!user}
-                  showCart={!site?.profile || shelves.length > 0}
-                  cartCount={cart.length}
-                />
-              }
-              footer={
-                <SiteFooter
-                  brand={brand}
-                  browse={browse}
-                  policies={policies}
-                  socials={socialLinks(site?.profile?.teacher.socialLinks)}
-                  host={site ? new URL(site.store.origin).host : "teachapp"}
-                  signedIn={!!user}
-                />
-              }
-            >
-              {children}
-            </SiteChrome>
-          </Toaster>
-        </TooltipProvider>
+        <ThemeProvider value={theme}>
+          <TooltipProvider>
+            <Toaster>
+              <SiteChrome
+                header={
+                  <Header
+                    brand={brand}
+                    nav={browse}
+                    signedIn={!!user}
+                    showCart={!site?.profile || shelves.length > 0}
+                    cartCount={cart.length}
+                  />
+                }
+                footer={
+                  <Footer
+                    brand={brand}
+                    browse={browse}
+                    policies={policies}
+                    socials={socialLinks(site?.profile?.teacher.socialLinks)}
+                    host={site ? new URL(site.store.origin).host : "teachapp"}
+                    signedIn={!!user}
+                  />
+                }
+              >
+                {children}
+              </SiteChrome>
+            </Toaster>
+          </TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   )

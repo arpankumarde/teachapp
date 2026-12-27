@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(freeShelvesOf(profile).length
       ? [{ url: url("/free"), priority: 0.6 }]
       : []),
+    ...(shelves.length ? [{ url: url("/shop"), priority: 0.6 }] : []),
     { url: url("/about"), priority: 0.5 },
     { url: url("/contact"), priority: 0.5 },
     ...shelves.flatMap((s) =>

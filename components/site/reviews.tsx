@@ -34,7 +34,7 @@ export function Stars({
   )
 }
 
-function dated(iso: string | null) {
+export function dated(iso: string | null) {
   if (!iso) return null
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return null
@@ -101,7 +101,14 @@ export function ReviewCard({
   )
 }
 
-export function StarBars({ reviews }: { reviews: Review[] }) {
+export function StarBars({
+  reviews,
+  onPaper = false,
+}: {
+  reviews: Review[]
+  // Stronger bars, for a panel in the free products' paper colour.
+  onPaper?: boolean
+}) {
   const bars = [5, 4, 3, 2, 1].map((star) => ({
     star,
     n: reviews.filter((r) => r.rating === star).length,
@@ -117,13 +124,26 @@ export function StarBars({ reviews }: { reviews: Review[] }) {
             {star}
             <Star className="size-3.5 fill-star text-star" aria-hidden />
           </span>
-          <span className="h-2 overflow-hidden rounded-full bg-muted">
+          <span
+            className={cn(
+              "h-2 overflow-hidden rounded-full",
+              onPaper ? "bg-card" : "bg-muted"
+            )}
+          >
             <span
-              className="block h-full rounded-full bg-primary"
+              className={cn(
+                "block h-full rounded-full",
+                onPaper ? "bg-star" : "bg-primary"
+              )}
               style={{ width: `${(n / reviews.length) * 100}%` }}
             />
           </span>
-          <span className="text-end text-muted-foreground tabular-nums">
+          <span
+            className={cn(
+              "text-end tabular-nums",
+              !onPaper && "text-muted-foreground"
+            )}
+          >
             {n}
           </span>
         </li>

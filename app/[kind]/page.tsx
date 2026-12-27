@@ -4,6 +4,7 @@ import { Catalogue } from "@/components/site/catalogue"
 import { PageHeader } from "@/components/site/page-header"
 import { CONTAINER } from "@/components/site/shell"
 import { getStoreProfile, itemsOf, sectionByPath } from "@/lib/catalog"
+import { readPage } from "@/lib/paging"
 import { cn } from "@/lib/utils"
 
 // Listing pages: /courses, /test-series, /live-tests, /study-notes, /bundles.
@@ -17,12 +18,18 @@ async function load(params: PageProps<"/[kind]">["params"]) {
 
 export async function generateMetadata({
   params,
+  searchParams,
 }: PageProps<"/[kind]">): Promise<Metadata> {
-  const { section, profile } = await load(params)
+  const { section, profile, items } = await load(params)
+  const { page: raw, exam } = await searchParams
+  // Pages of one exam are a cut of the full list, so they point to its start.
+  const page = exam ? 1 : readPage(raw, items.length)
   return {
-    title: section.label,
+    title: page === 1 ? section.label : `${section.label}, page ${page}`,
     description: `${section.label} by ${profile.store.name}. ${section.blurb}`,
-    alternates: { canonical: `/${section.path}` },
+    alternates: {
+      canonical: `/${section.path}${page === 1 ? "" : `?page=${page}`}`,
+    },
   }
 }
 
@@ -37,11 +44,12 @@ export default async function SectionPage({
   return (
     <>
       <PageHeader
+        compact
         title={section.label}
         tone={section.kind}
         lede={section.blurb}
       />
-      <div className={cn(CONTAINER, "pt-8")}>
+      <div className={cn(CONTAINER, "pt-4")}>
         <Catalogue
           key={String(exam ?? "")}
           shelves={[

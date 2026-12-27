@@ -62,13 +62,7 @@ export function SiteHeader({
   signedIn,
   showCart,
   cartCount,
-}: {
-  brand: Brand
-  nav: NavItem[]
-  signedIn: boolean
-  showCart: boolean
-  cartCount: number
-}) {
+}: SiteHeaderProps) {
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
       <div className={cn(CONTAINER, "flex h-16 items-center gap-6")}>
@@ -199,6 +193,48 @@ const STORE_LINKS: NavItem[] = [
   { href: "/contact", label: "Contact" },
 ]
 
+export type SiteHeaderProps = {
+  brand: Brand
+  nav: NavItem[]
+  signedIn: boolean
+  showCart: boolean
+  cartCount: number
+}
+
+export type SiteFooterProps = {
+  brand: Brand
+  browse: NavItem[]
+  policies: NavItem[]
+  socials: SocialLink[]
+  host: string
+  signedIn: boolean
+}
+
+// Three columns for every store with products, so the footer always fills its width.
+export function footerColumns({
+  browse,
+  policies,
+  signedIn,
+}: Pick<SiteFooterProps, "browse" | "policies" | "signedIn">) {
+  const account: NavItem[] = [
+    { href: "/learn", label: "My dashboard" },
+    { href: "/learn/orders", label: "Orders and receipts" },
+    ...(signedIn ? [] : [{ href: "/login", label: "Sign in" }]),
+  ]
+  return [
+    { title: "Browse", links: browse },
+    { title: "Your account", links: account },
+    { title: "Information", links: [...STORE_LINKS, ...policies] },
+  ].filter((c) => c.links.length > 0)
+}
+
+export function currentYear() {
+  return new Date().toLocaleDateString("en-GB", {
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  })
+}
+
 export function SiteFooter({
   brand,
   browse,
@@ -206,31 +242,9 @@ export function SiteFooter({
   socials,
   host,
   signedIn,
-}: {
-  brand: Brand
-  browse: NavItem[]
-  policies: NavItem[]
-  socials: SocialLink[]
-  host: string
-  signedIn: boolean
-}) {
-  const account: NavItem[] = [
-    { href: "/learn", label: "My dashboard" },
-    { href: "/learn/orders", label: "Orders and receipts" },
-    ...(signedIn ? [] : [{ href: "/login", label: "Sign in" }]),
-    ...(browse.length ? STORE_LINKS : []),
-  ]
-  const columns = [
-    browse.length
-      ? { title: "Browse", links: browse }
-      : { title: "Store", links: STORE_LINKS },
-    { title: "Your account", links: account },
-    { title: "Policies", links: policies },
-  ].filter((c) => c.links.length > 0)
-  const year = new Date().toLocaleDateString("en-GB", {
-    year: "numeric",
-    timeZone: "Asia/Kolkata",
-  })
+}: SiteFooterProps) {
+  const columns = footerColumns({ browse, policies, signedIn })
+  const year = currentYear()
 
   return (
     <footer className="bg-foreground text-background">

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 import { classifyHost, LANDING_URL, normaliseHost } from "@/lib/hosts"
 import { redirectFor } from "@/lib/redirects"
 import { resolveHost } from "@/lib/store-resolve"
+import { isTheme, THEME_PREVIEW_COOKIE } from "@/lib/theme"
 
 const PLAIN_PAGE: Record<
   number,
@@ -41,6 +42,18 @@ function plainPage(kind: 404 | 410 | 503) {
   })
 }
 
+// Development only: ?theme=classic on any page shows the store in that theme.
+function themePreview(request: NextRequest) {
+  if (process.env.NODE_ENV === "production") return null
+  const theme = request.nextUrl.searchParams.get("theme")
+  if (!isTheme(theme)) return null
+  const target = request.nextUrl.clone()
+  target.searchParams.delete("theme")
+  const response = NextResponse.redirect(target, 307)
+  response.cookies.set(THEME_PREVIEW_COOKIE, theme, { path: "/" })
+  return response
+}
+
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
   if (pathname === "/healthz" || pathname.startsWith("/api/internal/")) {
@@ -62,6 +75,8 @@ export async function proxy(request: NextRequest) {
   const res = await resolveHost(host)
   switch (res.state) {
     case "live": {
+      const preview = themePreview(request)
+      if (preview) return preview
       const to = await redirectFor(res.store.id, pathname)
       if (!to) return NextResponse.next()
       const target = new URL(`https://${host}`)

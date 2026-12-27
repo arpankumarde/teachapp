@@ -1,10 +1,16 @@
 "use client"
 
+import { MailCheck } from "lucide-react"
 import { useActionState } from "react"
 import { sendMessage, type MessageState } from "@/app/contact/actions"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
+import {
+  Field,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -26,29 +32,45 @@ export function ContactForm({
 
   if (state.status === "sent")
     return (
-      <div role="status" className="rounded-lg border p-5">
-        <p className="text-lg font-semibold">Your message is sent.</p>
-        <p className="mt-1">{storeName} will reply to you by email.</p>
+      <div
+        role="status"
+        className="my-auto flex flex-col items-center py-6 text-center sm:py-10"
+      >
+        <span className="flex size-16 items-center justify-center rounded-2xl bg-paper-notes text-paper-notes-ink">
+          <MailCheck className="size-8" aria-hidden />
+        </span>
+        <p className="mt-5 font-heading text-2xl font-bold tracking-[-0.01em]">
+          Your message is sent
+        </p>
+        <p className="mt-2 max-w-sm text-base leading-relaxed text-pretty sm:text-lg">
+          {storeName} will reply to you by email.
+        </p>
       </div>
     )
 
   const values = state.values ?? { name, email, phone: "", message: "" }
   return (
-    <form action={action}>
+    <form action={action} aria-labelledby="contact-heading">
+      <h2
+        id="contact-heading"
+        className="mb-6 text-2xl font-bold tracking-[-0.01em]"
+      >
+        Send a message
+      </h2>
       <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="contact-name">Your name</FieldLabel>
+          <Input
+            id="contact-name"
+            name="name"
+            className={INPUT}
+            autoComplete="name"
+            maxLength={100}
+            required
+            defaultValue={values.name}
+          />
+        </Field>
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field>
-            <FieldLabel htmlFor="contact-name">Your name</FieldLabel>
-            <Input
-              id="contact-name"
-              name="name"
-              className={INPUT}
-              autoComplete="name"
-              maxLength={100}
-              required
-              defaultValue={values.name}
-            />
-          </Field>
           <Field>
             <FieldLabel htmlFor="contact-email">Email</FieldLabel>
             <Input
@@ -59,22 +81,26 @@ export function ContactForm({
               autoComplete="email"
               maxLength={254}
               required
+              aria-describedby="contact-email-note"
               defaultValue={values.email}
+            />
+            <FieldDescription id="contact-email-note">
+              The reply comes to this address.
+            </FieldDescription>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="contact-phone">Phone (optional)</FieldLabel>
+            <Input
+              id="contact-phone"
+              name="phone"
+              type="tel"
+              className={INPUT}
+              autoComplete="tel"
+              maxLength={20}
+              defaultValue={values.phone}
             />
           </Field>
         </div>
-        <Field>
-          <FieldLabel htmlFor="contact-phone">Phone (optional)</FieldLabel>
-          <Input
-            id="contact-phone"
-            name="phone"
-            type="tel"
-            className={INPUT}
-            autoComplete="tel"
-            maxLength={20}
-            defaultValue={values.phone}
-          />
-        </Field>
         <Field>
           <FieldLabel htmlFor="contact-message">Message</FieldLabel>
           <Textarea
