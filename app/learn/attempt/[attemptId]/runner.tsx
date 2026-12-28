@@ -1,5 +1,14 @@
 "use client"
 
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  Flag,
+  LayoutGrid,
+  LogOut,
+  Pause,
+} from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Button, ErrorText, Input } from "@/components/dash"
@@ -27,11 +36,18 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Progress } from "@/components/ui/progress"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { studentApi } from "@/lib/client"
 import { cn } from "@/lib/utils"
-import { CalculatorButton } from "../../_components/calculator"
+import { CalculatorButton, CalculatorPanel } from "../../_components/calculator"
 import { FullScreenButton } from "../../_components/full-screen"
 import { Html } from "../../_components/html"
 import { SaveButton, useSaved } from "../../_components/save-question"
@@ -192,6 +208,9 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
   )
   const [leaveError, setLeaveError] = useState<string | null>(null)
   const [pausing, setPausing] = useState(false)
+  const [calculatorOpen, setCalculatorOpen] = useState(false)
+  const [listOpen, setListOpen] = useState(false)
+  const [subjectsOpen, setSubjectsOpen] = useState(false)
   const submitting = useRef(false)
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve())
 
@@ -276,6 +295,8 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
     if (fromTimer) {
       setTimeUp(true)
       setDialog(null)
+      setListOpen(false)
+      setSubjectsOpen(false)
     }
     setPhase("submitting")
     setSubmitError(null)
@@ -303,6 +324,8 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
     setPos({ s, q })
     setVisited((v) => (v.includes(target.id) ? v : [...v, target.id]))
     if (questionWise) setQDeadline(Date.now() + questionSeconds(target) * 1000)
+    // The phone layout keeps its buttons on screen, so the page can be far down a long question.
+    if (!window.matchMedia("(min-width: 64rem)").matches) window.scrollTo(0, 0)
   }
 
   function finishSubject() {
@@ -440,9 +463,14 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
   // Clock shown in the header
   let clockText: string
   let clockPercent: number
+  // The phone header has room for the time alone, with what it counts underneath.
+  let shortClock: string
+  let clockLabel = setup.title
   if (noLimit) {
     const elapsed = (now - setup.startedAt) / 1000
     clockText = `Time taken ${clock(elapsed)}`
+    shortClock = clock(elapsed)
+    clockLabel = "Time taken"
     clockPercent = (elapsed / NO_LIMIT_CAP_SECONDS) * 100
   } else if (subjectWise) {
     const total = subject.durationMinutes * 60
@@ -451,15 +479,21 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
       subjectDeadline == null
         ? `${subject.name}: no time limit`
         : `${subject.name}: ${clock(left)} left`
+    shortClock =
+      subjectDeadline == null ? "No time limit" : `${clock(left)} left`
+    clockLabel = subject.name
     clockPercent = total > 0 ? (left / total) * 100 : 100
   } else if (!questionWise) {
     const left = (init.wholeDeadline - now) / 1000
     clockText = `${clock(left)} left`
+    shortClock = clockText
     clockPercent =
       setup.durationSeconds > 0 ? (left / setup.durationSeconds) * 100 : 100
   } else {
     const left = qDeadline == null ? 0 : (qDeadline - now) / 1000
     clockText = `This question: ${clock(left)} left`
+    shortClock = `${clock(left)} left`
+    clockLabel = "This question"
     clockPercent = (left / questionSeconds(question)) * 100
   }
   clockPercent = Math.max(0, Math.min(100, clockPercent))
@@ -489,100 +523,249 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
   )
   const locked =
     phase !== "running" || timeUp || expired.includes(question.id) || blocked
-  const indexOf = new Map(subject.questions.map((q, i) => [q.id, i]))
+  const canClear = !locked && isAnswered(current)
+  const isMarked = marked.includes(question.id)
+  const running = phase === "running" && !timeUp
+  const endsSubject = subjectWise && pos.s < lastSubject
 
+  function previous() {
+    if (pos.q > 0) goTo(pos.s, pos.q - 1)
+    else goTo(pos.s - 1, subjects[pos.s - 1].questions.length - 1)
+  }
+  const noPrevious = pos.q === 0 && (subjectWise || pos.s === 0)
+
+  function toggleMark() {
+    setMarked((m) =>
+      m.includes(question.id)
+        ? m.filter((x) => x !== question.id)
+        : [...m, question.id]
+    )
+  }
+
+  function askLeave() {
+    setLeaveError(null)
+    setDialog("leave")
+  }
+
+  // With a timer for each subject or question, students move on in order.
+  const fixedOrder = subjectWise || questionWise
+  function openSubject(s: number) {
+    if (s !== pos.s) goTo(s, 0)
+  }
+
+  const palette = {
+    subject,
+    currentId: question.id,
+    answers,
+    marked,
+    visited,
+    disabled: questionWise,
+  }
+
+  // Below lg the clock and subjects stay at the top, the main buttons stay at the
+  // bottom, and the question list opens over the page.
   return (
-    <div className="flex flex-col gap-4">
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>{setup.title}</CardTitle>
-          <CardAction className="flex flex-wrap justify-end gap-2">
-            {setup.calculator && <CalculatorButton />}
-            <FullScreenButton />
-            {live ? (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pausing || phase !== "running"}
-                onClick={() => {
-                  setLeaveError(null)
-                  setDialog("leave")
-                }}
-              >
-                Leave
-              </Button>
+    <div className="flex flex-col gap-4 max-lg:pb-20">
+      <div className="flex flex-col max-lg:sticky max-lg:top-0 max-lg:z-30 max-lg:-mx-4 max-lg:-mt-6 max-lg:border-b max-lg:bg-background sm:max-lg:-mx-6 lg:gap-4">
+        <div className="flex items-center gap-2 px-4 py-2 sm:px-6 lg:hidden">
+          <Button
+            variant="outline"
+            size="lg"
+            className="max-[22.5rem]:px-3 max-[22.5rem]:[&_svg]:hidden"
+            aria-label={live ? "Leave" : "Pause and leave"}
+            disabled={pausing || phase !== "running" || (!live && timeUp)}
+            onClick={live ? askLeave : pauseAndLeave}
+          >
+            {pausing ? (
+              <Spinner />
+            ) : live ? (
+              <LogOut aria-hidden />
             ) : (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={pausing || phase !== "running" || timeUp}
-                onClick={pauseAndLeave}
-              >
-                {pausing ? "Saving..." : "Pause and leave"}
-              </Button>
+              <Pause aria-hidden />
             )}
-            {subjectWise && pos.s < lastSubject ? (
-              <Button
-                size="sm"
-                disabled={phase !== "running" || timeUp}
-                onClick={() => setDialog("subject")}
-              >
-                Finish {subject.name}
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                disabled={phase !== "running" || timeUp}
-                onClick={() => setDialog("submit")}
-              >
-                Submit test
-              </Button>
-            )}
-          </CardAction>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2">
-          <Progress value={clockPercent}>
-            <span className="text-lg leading-none font-bold tabular-nums">
-              {clockText}
-            </span>
-            <span className="ms-auto text-sm text-muted-foreground">
-              {answeredCount} of {allIds.size} answered
-            </span>
-          </Progress>
-        </CardContent>
-      </Card>
+            {live ? "Leave" : "Pause"}
+          </Button>
+          <div className="min-w-0 flex-1 ps-1">
+            <p className="truncate text-lg leading-tight font-bold tabular-nums">
+              {shortClock}
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {clockLabel}
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="lg"
+            aria-label={endsSubject ? `Finish ${subject.name}` : undefined}
+            disabled={!running}
+            onClick={() => setDialog(endsSubject ? "subject" : "submit")}
+          >
+            {endsSubject ? "Finish" : "Submit"}
+          </Button>
+        </div>
+        <Progress
+          value={clockPercent}
+          aria-label="Time"
+          className="**:data-[slot=progress-track]:h-1 **:data-[slot=progress-track]:rounded-none lg:hidden"
+        />
 
-      {subjects.length > 1 && (
-        <Tabs
-          value={pos.s}
-          onValueChange={(v) => {
-            const s = Number(v)
-            if (s !== pos.s) goTo(s, 0)
-          }}
+        <Card size="sm" className="max-lg:hidden">
+          <CardHeader>
+            <CardTitle>{setup.title}</CardTitle>
+            <CardAction className="flex flex-wrap justify-end gap-2">
+              {setup.calculator && (
+                <CalculatorButton
+                  open={calculatorOpen}
+                  onToggle={() => setCalculatorOpen((o) => !o)}
+                />
+              )}
+              <FullScreenButton />
+              {live ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={pausing || phase !== "running"}
+                  onClick={askLeave}
+                >
+                  Leave
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={pausing || phase !== "running" || timeUp}
+                  onClick={pauseAndLeave}
+                >
+                  {pausing ? "Saving..." : "Pause and leave"}
+                </Button>
+              )}
+              {endsSubject ? (
+                <Button
+                  size="sm"
+                  disabled={phase !== "running" || timeUp}
+                  onClick={() => setDialog("subject")}
+                >
+                  Finish {subject.name}
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  disabled={phase !== "running" || timeUp}
+                  onClick={() => setDialog("submit")}
+                >
+                  Submit test
+                </Button>
+              )}
+            </CardAction>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            <Progress value={clockPercent}>
+              <span className="text-lg leading-none font-bold tabular-nums">
+                {clockText}
+              </span>
+              <span className="ms-auto text-sm text-muted-foreground">
+                {answeredCount} of {allIds.size} answered
+              </span>
+            </Progress>
+          </CardContent>
+        </Card>
+
+        <div
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 sm:px-6 lg:p-0",
+            subjects.length === 1 && "lg:hidden"
+          )}
         >
-          <TabsList className="h-auto flex-wrap">
-            {subjects.map((sub, i) => (
-              <TabsTrigger
-                key={i}
-                value={i}
-                disabled={subjectWise || questionWise ? i !== pos.s : false}
-              >
-                {sub.name}
-                {completed.includes(i) && " (done)"}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      )}
+          {/* Subject names rarely fit side by side on a phone, so there it is one picker. */}
+          {subjects.length > 1 && !fixedOrder ? (
+            <Button
+              variant="outline"
+              size="lg"
+              className="min-w-0 flex-1 justify-between md:hidden"
+              aria-haspopup="dialog"
+              aria-label={`Subject: ${subject.name}. Change`}
+              onClick={() => setSubjectsOpen(true)}
+            >
+              <span className="truncate">{subject.name}</span>
+              <ChevronDown className="text-muted-foreground" aria-hidden />
+            </Button>
+          ) : (
+            <div
+              className={cn(
+                "min-w-0 flex-1",
+                subjects.length > 1 && "md:hidden"
+              )}
+            >
+              <p className="truncate text-sm font-semibold">{subject.name}</p>
+              {subjects.length > 1 && (
+                <p className="text-xs text-muted-foreground">
+                  Subject {pos.s + 1} of {subjects.length}
+                </p>
+              )}
+            </div>
+          )}
+          {subjects.length > 1 && (
+            <Tabs
+              value={pos.s}
+              onValueChange={(v) => openSubject(Number(v))}
+              className="min-w-0 flex-1 max-md:hidden"
+            >
+              <TabsList className="flex-wrap justify-start rounded-3xl group-data-horizontal/tabs:h-auto">
+                {subjects.map((sub, i) => (
+                  <TabsTrigger
+                    key={i}
+                    value={i}
+                    className="flex-none"
+                    disabled={fixedOrder && i !== pos.s}
+                  >
+                    {sub.name}
+                    {completed.includes(i) && " (done)"}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
+          {setup.calculator && (
+            <div className="lg:hidden">
+              <CalculatorButton
+                iconOnly
+                open={calculatorOpen}
+                onToggle={() => setCalculatorOpen((o) => !o)}
+              />
+            </div>
+          )}
+          <Button
+            variant="outline"
+            size="lg"
+            className="lg:hidden"
+            aria-haspopup="dialog"
+            onClick={() => setListOpen(true)}
+          >
+            <LayoutGrid aria-hidden />
+            Questions
+          </Button>
+        </div>
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              Question {pos.q + 1} of {subject.questions.length}
-            </CardTitle>
-            <CardAction className="flex flex-wrap gap-1">
-              {section?.name && <Badge variant="outline">{section.name}</Badge>}
+        <Card className="max-sm:[--card-spacing:--spacing(4)]">
+          <CardHeader className="gap-y-0 max-lg:items-center">
+            <div className="min-w-0">
+              <CardTitle className="max-lg:text-lg max-sm:text-base">
+                Question {pos.q + 1} of {subject.questions.length}
+              </CardTitle>
+              {section?.name && (
+                <p className="text-sm text-muted-foreground lg:hidden">
+                  {section.name}
+                </p>
+              )}
+            </div>
+            <CardAction className="flex flex-wrap items-center gap-1 max-lg:row-span-1 max-lg:self-center">
+              {section?.name && (
+                <Badge variant="outline" className="max-lg:hidden">
+                  {section.name}
+                </Badge>
+              )}
               {question.positiveMarks != null && (
                 <Badge variant="secondary">
                   +{Number(question.positiveMarks)}
@@ -593,15 +776,26 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
                   -{Number(question.negativeMarks)}
                 </Badge>
               )}
+              <SaveButton
+                iconOnly
+                id={question.id}
+                saved={saved}
+                className="lg:hidden"
+              />
             </CardAction>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
+            {saved.failed === question.id && (
+              <p role="alert" className="text-sm text-destructive lg:hidden">
+                Could not save the question. Try again.
+              </p>
+            )}
             {question.paragraphText && (
               <div className="rounded-lg bg-muted p-3">
                 <Html html={question.paragraphText} />
               </div>
             )}
-            <Html html={question.questionText} className="text-lg" />
+            <Html html={question.questionText} className="sm:text-lg" />
 
             <AnswerInput
               question={question}
@@ -627,48 +821,40 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
               </p>
             )}
           </CardContent>
-          <CardFooter className="flex flex-wrap gap-2">
+          <CardFooter
+            className={cn("flex flex-wrap gap-2", !canClear && "max-lg:hidden")}
+          >
             {!questionWise && (
               <Button
                 variant="outline"
-                disabled={pos.q === 0 && (subjectWise || pos.s === 0)}
-                onClick={() =>
-                  pos.q > 0
-                    ? goTo(pos.s, pos.q - 1)
-                    : goTo(pos.s - 1, subjects[pos.s - 1].questions.length - 1)
-                }
+                className="max-lg:hidden"
+                disabled={noPrevious}
+                onClick={previous}
               >
                 Previous
               </Button>
             )}
             <Button
               variant="outline"
-              disabled={locked || !isAnswered(current)}
+              disabled={!canClear}
               onClick={() => clearAnswer(question.id)}
             >
               Clear response
             </Button>
             <Button
               variant="outline"
-              className={
-                marked.includes(question.id) ? MARKED_CLASS : undefined
-              }
-              onClick={() =>
-                setMarked((m) =>
-                  m.includes(question.id)
-                    ? m.filter((x) => x !== question.id)
-                    : [...m, question.id]
-                )
-              }
+              className={cn("max-lg:hidden", isMarked && MARKED_CLASS)}
+              aria-pressed={isMarked}
+              onClick={toggleMark}
             >
-              {marked.includes(question.id)
-                ? "Marked for review"
-                : "Mark for review"}
+              {isMarked ? "Marked for review" : "Mark for review"}
             </Button>
-            <SaveButton id={question.id} saved={saved} />
+            <div className="flex flex-wrap gap-2 max-lg:hidden">
+              <SaveButton id={question.id} saved={saved} />
+            </div>
             <Button
-              className="ms-auto"
-              disabled={phase !== "running" || timeUp}
+              className="ms-auto max-lg:hidden"
+              disabled={!running}
               onClick={() => (questionWise ? expireCurrent(true) : next())}
             >
               Save and next
@@ -676,61 +862,111 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
           </CardFooter>
         </Card>
 
-        <Card size="sm">
+        <Card size="sm" className="max-lg:hidden">
           <CardHeader>
             <CardTitle>{subject.name}</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {subject.sections.map((sec) => (
-              <div key={sec.key} className="flex flex-col gap-2">
-                {sec.name && subject.sections.length > 1 && (
-                  <span className="text-xs font-medium text-muted-foreground">
-                    {sec.name}
-                  </span>
-                )}
-                <div className="grid grid-cols-5 gap-1.5">
-                  {sec.ids.map((id) => {
-                    const idx = indexOf.get(id) ?? 0
-                    const isMarked = marked.includes(id)
-                    const answered = isAnswered(answers[id])
-                    return (
-                      <Button
-                        key={id}
-                        size="icon-sm"
-                        variant={
-                          answered
-                            ? "default"
-                            : visited.includes(id)
-                              ? "secondary"
-                              : "outline"
-                        }
-                        disabled={questionWise}
-                        className={cn(
-                          "size-9 rounded-full text-base tabular-nums",
-                          isMarked && MARKED_CLASS,
-                          idx === pos.q && "ring-2 ring-ring ring-offset-2"
-                        )}
-                        onClick={() => goTo(pos.s, idx)}
-                        aria-label={`Question ${idx + 1}`}
-                      >
-                        {idx + 1}
-                      </Button>
-                    )
-                  })}
-                </div>
-              </div>
-            ))}
-            <div className="flex flex-wrap gap-1.5 pt-2">
-              <Badge>Answered</Badge>
-              <Badge variant="outline" className={MARKED_CLASS}>
-                Marked
-              </Badge>
-              <Badge variant="secondary">Seen</Badge>
-              <Badge variant="outline">Not seen</Badge>
-            </div>
+          <CardContent>
+            <QuestionPalette {...palette} onPick={(q) => goTo(pos.s, q)} />
           </CardContent>
         </Card>
       </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:px-6 lg:hidden">
+        <div className="mx-auto flex max-w-2xl gap-2">
+          {!questionWise && (
+            <Button
+              variant="outline"
+              className="size-11"
+              aria-label="Previous question"
+              disabled={noPrevious}
+              onClick={previous}
+            >
+              <ChevronLeft className="size-5" aria-hidden />
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            className={cn("h-11 px-4", isMarked && MARKED_CLASS)}
+            aria-label="Mark for review"
+            aria-pressed={isMarked}
+            onClick={toggleMark}
+          >
+            <Flag aria-hidden fill={isMarked ? "currentColor" : "none"} />
+            {isMarked ? "Marked" : "Mark"}
+          </Button>
+          <Button
+            className="h-11 flex-1 text-base"
+            disabled={!running}
+            onClick={() => (questionWise ? expireCurrent(true) : next())}
+          >
+            Save and next
+          </Button>
+        </div>
+      </div>
+
+      <Sheet open={listOpen} onOpenChange={setListOpen}>
+        <SheetContent
+          side="bottom"
+          className="max-h-[85dvh] rounded-t-3xl lg:hidden"
+        >
+          <SheetHeader className="px-4 pe-14 pt-5 pb-3 sm:px-6">
+            <SheetTitle className="text-lg font-bold">
+              {subject.name}
+            </SheetTitle>
+            <SheetDescription>
+              {answeredCount} of {allIds.size} answered in the whole test
+            </SheetDescription>
+          </SheetHeader>
+          <div className="overflow-y-auto px-4 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
+            <QuestionPalette
+              {...palette}
+              large
+              onPick={(q) => {
+                setListOpen(false)
+                goTo(pos.s, q)
+              }}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={subjectsOpen} onOpenChange={setSubjectsOpen}>
+        <SheetContent
+          side="bottom"
+          className="max-h-[85dvh] rounded-t-3xl md:hidden"
+        >
+          <SheetHeader className="px-4 pe-14 pt-5 pb-3 sm:px-6">
+            <SheetTitle className="text-lg font-bold">Subjects</SheetTitle>
+            <SheetDescription>
+              {answeredCount} of {allIds.size} answered in the whole test
+            </SheetDescription>
+          </SheetHeader>
+          <ul className="flex flex-col gap-2 overflow-y-auto px-4 pt-1 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6">
+            {subjects.map((sub, i) => (
+              <li key={i}>
+                <SubjectOption
+                  subject={sub}
+                  active={i === pos.s}
+                  answers={answers}
+                  marked={marked}
+                  onPick={() => {
+                    setSubjectsOpen(false)
+                    openSubject(i)
+                  }}
+                />
+              </li>
+            ))}
+          </ul>
+        </SheetContent>
+      </Sheet>
+
+      {setup.calculator && (
+        <CalculatorPanel
+          hidden={!calculatorOpen}
+          onClose={() => setCalculatorOpen(false)}
+        />
+      )}
 
       <AlertDialog
         open={dialog === "submit"}
@@ -837,6 +1073,148 @@ export function AttemptRunner({ setup }: { setup: Setup }) {
           )}
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  )
+}
+
+// One subject in the phone's subject list, with how much of it is done.
+function SubjectOption({
+  subject,
+  active,
+  answers,
+  marked,
+  onPick,
+}: {
+  subject: Subject
+  active: boolean
+  answers: Record<number, Answer>
+  marked: number[]
+  onPick: () => void
+}) {
+  const total = subject.questions.length
+  const done = subject.questions.filter((q) => isAnswered(answers[q.id])).length
+  const review = subject.questions.filter((q) => marked.includes(q.id)).length
+  return (
+    <button
+      type="button"
+      aria-current={active ? "true" : undefined}
+      onClick={onPick}
+      className={cn(
+        "flex w-full items-center gap-3 rounded-2xl border p-3.5 text-start transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+        active ? "border-primary bg-accent" : "hover:bg-muted"
+      )}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-base leading-snug font-semibold">
+          {subject.name}
+        </span>
+        <span className="mt-0.5 block text-sm text-muted-foreground">
+          {done} of {total} answered
+          {review > 0 && `, ${review} marked`}
+        </span>
+        <span
+          aria-hidden
+          className="mt-2 block h-1.5 overflow-hidden rounded-full bg-border"
+        >
+          <span
+            className="block h-full rounded-full bg-ring"
+            style={{ width: `${(done / total) * 100}%` }}
+          />
+        </span>
+      </span>
+      <span
+        aria-hidden
+        className={cn(
+          "flex size-6 shrink-0 items-center justify-center rounded-full border-[1.5px]",
+          active
+            ? "border-primary bg-primary text-primary-foreground"
+            : "border-input"
+        )}
+      >
+        {active && <Check className="size-4" />}
+      </span>
+    </button>
+  )
+}
+
+// The numbers of one subject's questions, coloured by how far each one has got.
+function QuestionPalette({
+  subject,
+  currentId,
+  answers,
+  marked,
+  visited,
+  disabled,
+  large,
+  onPick,
+}: {
+  subject: Subject
+  currentId: number
+  answers: Record<number, Answer>
+  marked: number[]
+  visited: number[]
+  disabled: boolean
+  // Bigger targets for fingers.
+  large?: boolean
+  onPick: (index: number) => void
+}) {
+  const indexOf = new Map(subject.questions.map((q, i) => [q.id, i]))
+  return (
+    <div className="flex flex-col gap-3">
+      {subject.sections.map((sec) => (
+        <div key={sec.key} className="flex flex-col gap-2">
+          {sec.name && subject.sections.length > 1 && (
+            <span className="text-xs font-medium text-muted-foreground">
+              {sec.name}
+            </span>
+          )}
+          <div
+            className={cn(
+              "grid",
+              large
+                ? "grid-cols-[repeat(auto-fill,minmax(3rem,1fr))] justify-items-center gap-y-2.5 py-1"
+                : "grid-cols-5 gap-1.5"
+            )}
+          >
+            {sec.ids.map((id) => {
+              const idx = indexOf.get(id) ?? 0
+              return (
+                <Button
+                  key={id}
+                  size="icon-sm"
+                  variant={
+                    isAnswered(answers[id])
+                      ? "default"
+                      : visited.includes(id)
+                        ? "secondary"
+                        : "outline"
+                  }
+                  disabled={disabled}
+                  className={cn(
+                    "rounded-full text-base tabular-nums",
+                    large ? "size-11" : "size-9",
+                    marked.includes(id) && MARKED_CLASS,
+                    id === currentId && "ring-2 ring-ring ring-offset-2"
+                  )}
+                  onClick={() => onPick(idx)}
+                  aria-label={`Question ${idx + 1}`}
+                  aria-current={id === currentId ? "true" : undefined}
+                >
+                  {idx + 1}
+                </Button>
+              )
+            })}
+          </div>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-1.5 pt-2">
+        <Badge>Answered</Badge>
+        <Badge variant="outline" className={MARKED_CLASS}>
+          Marked
+        </Badge>
+        <Badge variant="secondary">Seen</Badge>
+        <Badge variant="outline">Not seen</Badge>
+      </div>
     </div>
   )
 }

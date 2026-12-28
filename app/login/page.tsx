@@ -4,7 +4,6 @@ import { redirect } from "next/navigation"
 import { LoginForm } from "@/components/login-form"
 import { CONTAINER } from "@/components/site/shell"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { canSign } from "@/lib/sign"
 import { getUser } from "@/lib/session"
 import { getStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
@@ -76,7 +75,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </div>
         </div>
         <div className="flex flex-col justify-center px-5 py-6 sm:px-10 sm:py-9 lg:py-12">
-          <LoginForm next={next} captcha={!canSign()} />
+          <LoginForm next={next} />
         </div>
       </div>
     </div>

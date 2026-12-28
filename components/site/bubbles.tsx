@@ -19,33 +19,3 @@ export function Bubble({
     />
   )
 }
-
-const MAX_BUBBLES = 18
-
-// One bubble per test, shaded as tests are finished. Null when a row would be too long to read.
-export function ProgressBubbles({
-  done,
-  total,
-  label,
-}: {
-  done: number
-  total: number
-  label: string
-}) {
-  if (total < 1 || total > MAX_BUBBLES) return null
-  return (
-    <span
-      role="img"
-      aria-label={label}
-      className="flex flex-wrap items-center gap-1"
-    >
-      {Array.from({ length: total }, (_, i) => (
-        <Bubble key={i} filled={i < done} className="size-3" />
-      ))}
-    </span>
-  )
-}
-
-export function fitsBubbles(total: number) {
-  return total >= 1 && total <= MAX_BUBBLES
-}

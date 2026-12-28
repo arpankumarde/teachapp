@@ -41,16 +41,40 @@ export function useSaved() {
 export function SaveButton({
   id,
   saved: { ids, busy, failed, toggle },
+  iconOnly,
+  className,
 }: {
   id: number
   saved: ReturnType<typeof useSaved>
+  // Only the bookmark. The page then shows `failed` itself.
+  iconOnly?: boolean
+  className?: string
 }) {
   if (!ids) return null
   const on = ids.has(id)
+  if (iconOnly)
+    return (
+      <Button
+        variant="ghost"
+        size="icon"
+        className={className}
+        aria-label="Save question"
+        aria-pressed={on}
+        disabled={busy === id}
+        onClick={() => void toggle(id, !on)}
+      >
+        <Bookmark
+          className="size-5"
+          aria-hidden
+          fill={on ? "currentColor" : "none"}
+        />
+      </Button>
+    )
   return (
     <>
       <Button
         variant="outline"
+        className={className}
         aria-pressed={on}
         disabled={busy === id}
         onClick={() => void toggle(id, !on)}

@@ -1,7 +1,8 @@
 "use client"
 
+import { ChevronLeft, CircleCheck, ClipboardList } from "lucide-react"
+import Link from "next/link"
 import { useParams, useSearchParams } from "next/navigation"
-import { Bubble, fitsBubbles } from "@/components/site/bubbles"
 import {
   Empty,
   ErrorText,
@@ -11,12 +12,14 @@ import {
   date,
 } from "@/components/dash"
 import { FolderList, itemsIn } from "@/components/site/folder-list"
+import { TONES } from "@/components/site/tone"
 import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
 import { studentApi } from "@/lib/client"
 import { folderTree, type Folder } from "@/lib/folders"
 import { hasEnded } from "@/lib/plans"
+import { cn } from "@/lib/utils"
 import { AccessNote } from "../../_components/access-note"
+import { ProgressBar } from "../../_components/cards"
 import { ReviewButton } from "../../_components/review"
 import { useScope } from "../../_lib/scope"
 import { storeSeriesHref } from "../../_lib/series"
@@ -67,12 +70,32 @@ function TestRow({
   ended: boolean
 }) {
   const opensLater = t.scheduledDate && new Date(t.scheduledDate) > new Date()
+  const hasResult = t.completedAttemptsCount > 0
+  // One button fits beside the title on a phone; more go under it.
+  const stacked = opensLater || hasResult
+  const { paper, ink } = TONES[t.isCompleted ? "notes" : "test"]
+  const Icon = t.isCompleted ? CircleCheck : ClipboardList
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:px-4">
-      <Bubble filled={t.isCompleted} className="size-5" />
-      <div className="min-w-0 flex-1">
-        <h2 className="text-base leading-snug font-semibold">{t.title}</h2>
-        <p className="text-sm text-muted-foreground">
+    <li
+      className={cn(
+        "flex items-center gap-3 p-3 sm:gap-4 sm:p-4",
+        stacked && "max-sm:flex-wrap"
+      )}
+    >
+      <span
+        className={cn(
+          "flex size-9 shrink-0 items-center justify-center rounded-lg sm:size-10",
+          paper,
+          ink
+        )}
+      >
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1 basis-48">
+        <h2 className="text-[0.9375rem] leading-snug font-semibold sm:text-base">
+          {t.title}
+        </h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">
           <span className="sr-only">
             {t.isCompleted ? "Attempted. " : "Not attempted. "}
           </span>
@@ -84,17 +107,24 @@ function TestRow({
           )}
         </p>
       </div>
-      {opensLater && (
-        <Badge variant="outline">Opens {date(t.scheduledDate)}</Badge>
-      )}
-      {!ended && (
-        <div className="flex gap-2">
-          {t.completedAttemptsCount > 0 && (
+      {(opensLater || !ended) && (
+        <div
+          className={cn(
+            "flex shrink-0 flex-wrap items-center gap-2",
+            stacked && "max-sm:w-full max-sm:ps-12"
+          )}
+        >
+          {opensLater && (
+            <Badge variant="outline">Opens {date(t.scheduledDate)}</Badge>
+          )}
+          {!ended && hasResult && (
             <LinkButton href={`/learn/results/${t.id}`}>Result</LinkButton>
           )}
-          <LinkButton href={`/learn/item/${t.id}?series=${seriesId}`}>
-            Open
-          </LinkButton>
+          {!ended && (
+            <LinkButton href={`/learn/item/${t.id}?series=${seriesId}`}>
+              Open
+            </LinkButton>
+          )}
         </div>
       )}
     </li>
@@ -143,22 +173,31 @@ export default function TestSeriesPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <PageTitle>{data.title}</PageTitle>
-      <div className="-mt-4 flex flex-col gap-3">
-        <p className="text-lg text-muted-foreground">
-          {data.completedItems} of {data.totalItems} tests done
-          {data.averageScore != null &&
-            `, average score ${Math.round(data.averageScore)}`}
-        </p>
-        {!fitsBubbles(items.length) && (
-          <Progress
-            value={Math.round(data.progressPercentage)}
-            aria-label="Progress"
-          />
-        )}
+      <Link
+        href="/learn/tests"
+        className="-mb-2 flex w-fit items-center gap-1 rounded-sm text-sm font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40"
+      >
+        <ChevronLeft className="size-4" aria-hidden />
+        All test series
+      </Link>
+      <PageTitle
+        note={
+          <div className="flex max-w-md flex-col gap-2">
+            <p>
+              {data.completedItems} of {data.totalItems} tests done
+              {data.averageScore != null &&
+                `, average score ${Math.round(data.averageScore)}`}
+            </p>
+            <ProgressBar value={data.progressPercentage} />
+          </div>
+        }
+      >
+        {data.title}
+      </PageTitle>
+      <div className="-mt-4 flex flex-col gap-3 empty:hidden">
         <AccessNote expiresAt={data.accessExpiresAt} storeHref={storeHref} />
         {reviewing && data.completedItems === 0 && (
-          <p className="text-base">
+          <p className="text-sm">
             Finish one test in this series and you can review it.
           </p>
         )}

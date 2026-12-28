@@ -55,7 +55,14 @@ export function TestLeaderboard({ testItemId }: { testItemId: number }) {
               ),
           },
           { label: "Score", render: (r) => r.score },
-          { label: "Time", render: (r) => `${Math.round(r.timeTaken)} min` },
+          {
+            label: "Time",
+            render: (r) => (
+              <span className="whitespace-nowrap">
+                {Math.round(r.timeTaken)} min
+              </span>
+            ),
+          },
         ]}
       />
       {leaderboard.length > shown && (

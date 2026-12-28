@@ -7,7 +7,7 @@ import { getStore } from "./store"
 
 // Caddy sets X-Real-IP to the visitor's address (from CF-Connecting-IP for
 // Cloudflare's ranges) and overwrites any value the browser sent. Without it,
-// as in local dev, calls go unsigned: sign-in falls back to Turnstile, and orders
+// as in local dev, calls go unsigned: Testkart refuses to send sign-in codes, and orders
 // record this server's address and device instead of the student's.
 export async function getCaller(): Promise<Caller | null> {
   if (!canSign()) return null

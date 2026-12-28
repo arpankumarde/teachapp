@@ -151,7 +151,9 @@ export default function LiveTestPage() {
           ]}
         />
         {d.description && (
-          <p className="text-base whitespace-pre-line">{d.description}</p>
+          <p className="text-sm whitespace-pre-line sm:text-base">
+            {d.description}
+          </p>
         )}
 
         <ErrorText>{action.error}</ErrorText>

@@ -1,8 +1,7 @@
 "use client"
 
 import { ArrowRight, Mail, Smartphone } from "lucide-react"
-import Script from "next/script"
-import { useActionState, useEffect, useRef, useState } from "react"
+import { useActionState, useState } from "react"
 import {
   sendOtp,
   verifyOtp,
@@ -26,29 +25,11 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 
-const SITE_KEY =
-  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "0x4AAAAAAEgtWbN2NbjRNEKn"
-
-const TURNSTILE_SRC =
-  "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-
 const CODE_LENGTH: Record<OtpMethod, number> = { mobile: 4, email: 6 }
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (el: HTMLElement, opts: Record<string, unknown>) => string
-      reset: (id?: string) => void
-    }
-  }
-}
 
 type Props = {
   next: string
   audience?: "student" | "teacher"
-  // Off when the server signs sign-in calls (lib/sign.ts): Testkart then skips
-  // Turnstile, whose widget does not accept store hosts anyway.
-  captcha?: boolean
 }
 
 function FormError({ message }: { message?: string }) {
@@ -64,21 +45,17 @@ function FormError({ message }: { message?: string }) {
 export function LoginForm(props: Props) {
   const [attempt, setAttempt] = useState(0)
   return (
-    <>
-      {props.captcha !== false && <Script src={TURNSTILE_SRC} />}
-      <SignInSteps
-        key={attempt}
-        {...props}
-        onRestart={() => setAttempt((a) => a + 1)}
-      />
-    </>
+    <SignInSteps
+      key={attempt}
+      {...props}
+      onRestart={() => setAttempt((a) => a + 1)}
+    />
   )
 }
 
 function SignInSteps({
   next,
   audience = "student",
-  captcha = true,
   onRestart,
 }: Props & { onRestart: () => void }) {
   const [method, setMethod] = useState<OtpMethod>("mobile")
@@ -91,29 +68,6 @@ function SignInSteps({
     FormData
   >(verifyOtp, { step: "otp", method: "mobile" })
   const [otp, setOtp] = useState("")
-  const widget = useRef<HTMLDivElement>(null)
-  const widgetId = useRef<string | null>(null)
-
-  // The Turnstile script may load after this mounts, so poll briefly for it.
-  useEffect(() => {
-    if (!captcha || sent.step !== "start") return
-    const timer = window.setInterval(() => {
-      if (!widget.current || !window.turnstile) return
-      if (!widgetId.current) {
-        widgetId.current = window.turnstile.render(widget.current, {
-          sitekey: SITE_KEY,
-          size: "flexible",
-        })
-      }
-      window.clearInterval(timer)
-    }, 200)
-    return () => window.clearInterval(timer)
-  }, [captcha, sent.step])
-
-  // Turnstile tokens are single-use: get a fresh one after every send attempt.
-  useEffect(() => {
-    if (widgetId.current) window.turnstile?.reset(widgetId.current)
-  }, [sent])
 
   if (sent.step === "otp") {
     const length = CODE_LENGTH[sent.method]
@@ -215,7 +169,6 @@ function SignInSteps({
             />
           </div>
         </Field>
-        {captcha && <div ref={widget} />}
         <FormError message={sent.error} />
         <Button
           type="submit"

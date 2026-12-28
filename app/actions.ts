@@ -55,8 +55,6 @@ export async function sendOtp(_: OtpState, form: FormData): Promise<OtpState> {
   const identifier = String(form.get("identifier") ?? "")
     .trim()
     .toLowerCase()
-  const turnstileToken =
-    String(form.get("cf-turnstile-response") ?? "") || undefined
   if (method === "mobile" && !/^\d{10}$/.test(identifier)) {
     return {
       step: "start",
@@ -76,7 +74,7 @@ export async function sendOtp(_: OtpState, form: FormData): Promise<OtpState> {
   try {
     await api(OTP[method].send, {
       method: "POST",
-      body: { [OTP[method].field]: identifier, turnstileToken },
+      body: { [OTP[method].field]: identifier },
       caller: await getCaller(),
     })
     return { step: "otp", method, identifier }

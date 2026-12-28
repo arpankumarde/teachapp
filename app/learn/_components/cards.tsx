@@ -1,8 +1,8 @@
 import { ChevronRight } from "lucide-react"
 import Link from "next/link"
 import { ErrorText } from "@/components/dash"
-import { fitsBubbles, ProgressBubbles } from "@/components/site/bubbles"
-import { Cover } from "@/components/site/product"
+import { SectionIcon } from "@/components/site/section-icon"
+import { TONES } from "@/components/site/tone"
 import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
@@ -25,8 +25,6 @@ export type LearnCardProps = {
   status?: { label: string; strong?: boolean }
   meta?: string
   progress?: number
-  // Shown as bubbles when the series is short enough.
-  steps?: { done: number; total: number }
   action: string
   // Set when the purchase has an end date.
   access?: string
@@ -75,7 +73,6 @@ export function testCard(t: EnrolledTest): LearnCardProps {
       image: t.thumbnailUrl,
       meta: `${t.completedItems} of ${t.totalItems} tests done${score}`,
       progress: t.progressPercentage,
-      steps: { done: t.completedItems, total: t.totalItems },
       action: progressAction(t.progressPercentage, "View results"),
     },
     t
@@ -148,53 +145,80 @@ export function noteCard(p: Purchase & Owned): LearnCardProps {
   )
 }
 
+// The artwork, or the icon of its type where there is none. The title is always
+// next to it, so it is not repeated on the picture.
+export function CardThumb({
+  card,
+  className,
+}: {
+  card: LearnCardProps
+  className?: string
+}) {
+  return (
+    <div
+      className={cn(
+        "flex aspect-video shrink-0 items-center justify-center overflow-hidden",
+        TONES[card.kind].paper,
+        TONES[card.kind].ink,
+        className
+      )}
+    >
+      {card.image ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={card.image}
+          alt=""
+          loading="lazy"
+          className="size-full object-cover"
+        />
+      ) : (
+        <SectionIcon kind={card.kind} className="size-7" />
+      )}
+    </div>
+  )
+}
+
 export function CardProgress({ card }: { card: LearnCardProps }) {
-  const { progress, steps, meta } = card
-  if (progress == null) return null
-  if (steps && fitsBubbles(steps.total))
-    return (
-      <ProgressBubbles
-        done={steps.done}
-        total={steps.total}
-        label={meta ?? "Progress"}
-      />
-    )
+  return card.progress == null ? null : <ProgressBar value={card.progress} />
+}
+
+export function ProgressBar({ value }: { value: number }) {
   return (
     <Progress
-      value={Math.min(100, Math.round(progress))}
+      value={Math.min(100, Math.round(value))}
       aria-label="Progress"
+      className="**:data-[slot=progress-indicator]:bg-ring **:data-[slot=progress-track]:h-1.5 **:data-[slot=progress-track]:bg-border"
     />
   )
 }
 
+// A row with a small picture on phones, a card with the picture on top from sm up.
 function LearnCard(card: LearnCardProps) {
   return (
     <Link
       href={card.href}
-      className="group flex flex-col overflow-hidden rounded-2xl bg-card shadow-card transition-shadow outline-none hover:shadow-card-hover focus-visible:ring-3 focus-visible:ring-ring"
+      className="group flex gap-3 overflow-hidden rounded-xl border bg-card p-3 transition-shadow outline-none hover:shadow-card focus-visible:ring-3 focus-visible:ring-ring sm:flex-col sm:gap-0 sm:p-0"
     >
-      <Cover
-        kind={card.kind}
-        item={{ title: card.title, thumbnailUrl: card.image }}
+      <CardThumb
+        card={card}
+        className="w-28 self-start rounded-md sm:w-full sm:rounded-none"
       />
-      <div className="flex flex-1 flex-col gap-2 p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:p-4">
         {card.status && (
           <Badge variant={card.status.strong ? "default" : "secondary"}>
             {card.status.label}
           </Badge>
         )}
-        <h3 className="line-clamp-2 text-lg leading-tight font-semibold">
+        <h3 className="line-clamp-2 text-[0.9375rem] leading-snug font-semibold sm:text-base">
           {card.title}
         </h3>
         {card.meta && (
-          <p className="text-[0.9375rem] text-muted-foreground">{card.meta}</p>
+          <p className="text-sm text-muted-foreground">{card.meta}</p>
         )}
-        {card.access && (
-          <p className="text-[0.9375rem] font-medium">{card.access}</p>
-        )}
-        <div className="mt-auto flex flex-col gap-3 pt-1">
+        {card.access && <p className="text-sm font-medium">{card.access}</p>}
+        <div className="mt-auto flex flex-col gap-2 pt-1 sm:gap-3 sm:pt-2">
           <CardProgress card={card} />
-          <span className="flex items-center gap-1 text-base font-semibold text-primary group-hover:underline">
+          <span className="flex items-center gap-1 text-sm font-semibold text-primary group-hover:underline">
             {card.action}
             <ChevronRight className="size-4" aria-hidden />
           </span>
@@ -220,8 +244,8 @@ export function CardGrid({
     )
   if (!cards.length)
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-lg bg-tint p-4">
-        <p className="me-auto text-base font-medium">{empty}</p>
+      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed p-4">
+        <p className="me-auto text-sm text-muted-foreground">{empty}</p>
         <Link
           href={browse.href}
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
@@ -231,7 +255,7 @@ export function CardGrid({
       </div>
     )
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
       {cards.map((c) => (
         <LearnCard key={c.href} {...c} />
       ))}

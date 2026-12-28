@@ -18,7 +18,7 @@ export function AccessNote({
   if (hasEnded(expiresAt))
     return (
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg bg-saving p-4 text-saving-foreground">
-        <p className="me-auto min-w-0 text-base">
+        <p className="me-auto min-w-0 text-sm sm:text-base">
           <span className="font-bold">
             Your access ended on {accessDate(expiresAt)}.
           </span>{" "}
@@ -35,7 +35,7 @@ export function AccessNote({
     )
 
   return (
-    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
       <CalendarClock className="size-4 shrink-0" aria-hidden />
       <span>
         Access until{" "}

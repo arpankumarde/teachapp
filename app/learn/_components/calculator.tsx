@@ -41,26 +41,31 @@ const KEYS: [string, string, string?][] = [
   [".", ".", "Decimal point"],
 ]
 
-export function CalculatorButton() {
-  const [open, setOpen] = useState(false)
+export function CalculatorButton({
+  open,
+  onToggle,
+  iconOnly,
+}: {
+  open: boolean
+  onToggle: () => void
+  iconOnly?: boolean
+}) {
   return (
-    <>
-      <Button
-        variant="outline"
-        size="sm"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <CalculatorIcon aria-hidden />
-        Calculator
-      </Button>
-      {/* Kept while closed, so the sum is still there when it opens again. */}
-      <CalculatorPanel hidden={!open} onClose={() => setOpen(false)} />
-    </>
+    <Button
+      variant="outline"
+      size={iconOnly ? "icon-lg" : "sm"}
+      aria-label={iconOnly ? "Calculator" : undefined}
+      aria-expanded={open}
+      onClick={onToggle}
+    >
+      <CalculatorIcon aria-hidden />
+      {!iconOnly && "Calculator"}
+    </Button>
   )
 }
 
-function CalculatorPanel({
+// Stays mounted while hidden, so the sum is still there when it opens again.
+export function CalculatorPanel({
   hidden,
   onClose,
 }: {

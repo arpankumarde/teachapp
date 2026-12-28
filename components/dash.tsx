@@ -102,18 +102,27 @@ export function useAction() {
   return { busy, error, run, setError }
 }
 
+// The student dashboard sets --page-title to a smaller size (app/learn/_components/shell.tsx).
 export function PageTitle({
   children,
+  note,
   actions,
 }: {
   children: React.ReactNode
+  // Small text under the title.
+  note?: React.ReactNode
   actions?: React.ReactNode
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-center gap-3">
-      <h1 className="me-auto text-[clamp(1.625rem,3.4vw,2.25rem)] leading-tight font-bold tracking-[-0.02em] text-balance">
-        {children}
-      </h1>
+      <div className={note ? "min-w-0 flex-1 basis-64" : "me-auto"}>
+        <h1 className="text-[length:var(--page-title,clamp(1.625rem,3.4vw,2.25rem))] leading-tight font-bold tracking-[-0.02em] text-balance">
+          {children}
+        </h1>
+        {note && (
+          <div className="mt-2 text-sm text-muted-foreground">{note}</div>
+        )}
+      </div>
       {actions}
     </div>
   )

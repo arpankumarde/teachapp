@@ -145,7 +145,7 @@ export default function ResultsPage() {
           aria-labelledby="rate-series"
           className="flex flex-wrap items-center gap-x-4 gap-y-3"
         >
-          <h2 id="rate-series" className="text-lg font-semibold">
+          <h2 id="rate-series" className="text-base font-semibold">
             How is this test series so far?
           </h2>
           <ReviewButton
@@ -165,10 +165,10 @@ export default function ResultsPage() {
           className="mb-2 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-paper-test p-4 sm:p-5"
         >
           <div className="min-w-0 flex-1 basis-64">
-            <h2 id="full-series" className="text-xl font-bold">
+            <h2 id="full-series" className="text-lg font-bold">
               Keep practising
             </h2>
-            <p className="mt-1 text-base">
+            <p className="mt-1 text-sm sm:text-base">
               This free test is part of {offer.title}
               {offer.totalTests && offer.totalTests > 1
                 ? `, a series of ${offer.totalTests} tests.`

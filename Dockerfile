@@ -13,9 +13,7 @@ FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ARG DEPLOYMENT_VERSION
-ARG NEXT_PUBLIC_TURNSTILE_SITE_KEY
 RUN --mount=type=secret,id=server_actions_key,required=false \
-    [ -n "$NEXT_PUBLIC_TURNSTILE_SITE_KEY" ] || unset NEXT_PUBLIC_TURNSTILE_SITE_KEY; \
     if [ -s /run/secrets/server_actions_key ]; then \
       export NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(cat /run/secrets/server_actions_key)"; \
     fi; \
