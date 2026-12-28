@@ -24,3 +24,22 @@ export function Html({
     />
   )
 }
+
+// A text note of study notes, which has headings and may have wide tables.
+export function NoteHtml({
+  html,
+  className,
+}: {
+  html: string
+  className?: string
+}) {
+  return (
+    <Html
+      html={html}
+      className={cn(
+        "max-w-[70ch] overflow-x-auto [&_h1]:mt-6 [&_h1]:mb-2 [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:mt-6 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:mb-1 [&_h3]:text-lg [&_h3]:font-semibold [&>:first-child]:mt-0",
+        className
+      )}
+    />
+  )
+}

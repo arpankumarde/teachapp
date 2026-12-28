@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next"
 import { freeShelvesOf, getProfile, shelvesOf } from "@/lib/catalog"
 import { getStorePages } from "@/lib/policies"
-import { getPosts, postPath } from "@/lib/posts"
+import { categoriesOf, categoryPath, getPosts, postPath } from "@/lib/posts"
 import { getStore } from "@/lib/store"
 
 // The home page, listing and info pages, and every public product and post of this store only.
@@ -47,6 +47,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           },
         ]
       : []),
+    ...categoriesOf(posts).map((c) => ({
+      url: url(categoryPath(c.slug)),
+      changeFrequency: "weekly" as const,
+      priority: 0.5,
+    })),
     ...posts.map((p) => ({
       url: url(postPath(p.slug)),
       lastModified: p.updatedAt,

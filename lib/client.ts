@@ -45,6 +45,19 @@ export async function call<T = unknown>(
   return payload as T
 }
 
+// A file, such as an invoice PDF. Errors still come back as JSON.
+export async function studentFile(path: string): Promise<Blob> {
+  const res = await fetch(`/api/student/${path}`, {
+    headers: { "x-teachapp": "1" },
+  })
+  if (res.ok) return res.blob()
+  const data = (await res.json().catch(() => null)) as { json?: unknown } | null
+  throw new ClientApiError(
+    apiErrorMessage(data?.json ?? data, res.status),
+    res.status
+  )
+}
+
 export const teacherApi = <T = unknown>(path: string, body?: unknown) =>
   call<T>("teacher", path, body)
 

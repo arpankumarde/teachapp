@@ -10,7 +10,7 @@ import { getTeacher } from "./teacher"
 // list names the exact paths the store pages call: wallet, Tcoins and cart
 // paths are left out on purpose (PLAN.md decision 6).
 const STUDENT =
-  /^(student\/(test-item|course|test-attempts)\/[a-z-]+|student\/(enrolled-tests|enrolled-courses|bundles\/enrolled|saved-questions)|student\/shop\/(files|purchases|download)|reader\/(info|page)|files\/pdf-proxy|live-tests\/(details|leaderboard)|tests\/leaderboard|series-folders|orders\/(list|details)|auth\/session)$/
+  /^(student\/(test-item|course|test-attempts)\/[a-z-]+|student\/(enrolled-tests|enrolled-courses|bundles\/enrolled|saved-questions)|student\/shop\/(files|purchases|download|download-request)|student\/orders\/invoice|shop\/note-text|reader\/(info|page)|files\/pdf-proxy|live-tests\/(details|leaderboard)|tests\/leaderboard|series-folders|orders\/(list|details)|auth\/session)$/
 
 const ONE_ON_ONE =
   /^(mentorship\/(purchase|packages\/[a-z-]+|bookings\/[a-z-]+|credits\/schedule|classroom\/(details|join|leave))|payment\/cashfree\/verify)$/

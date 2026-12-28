@@ -15,6 +15,7 @@ import { notFound } from "next/navigation"
 import { AddToCart } from "@/components/add-to-cart"
 import { ClaimButton } from "@/components/claim-button"
 import { JsonLd } from "@/components/site/json-ld"
+import { FreeTexts } from "@/components/site/free-texts"
 import { NotesPreview } from "@/components/site/notes-preview"
 import { PlanPicker } from "@/components/site/plan-picker"
 import { Cover, FactTable, imageOf, Price } from "@/components/site/product"
@@ -556,6 +557,13 @@ export default async function ItemPage({
                 files={details.preview}
                 cta={cta}
               />
+            </section>
+          )}
+
+          {details.freeTexts.length > 0 && (
+            <section aria-labelledby="free-texts">
+              <Heading id="free-texts">Free text notes</Heading>
+              <FreeTexts texts={details.freeTexts} />
             </section>
           )}
 

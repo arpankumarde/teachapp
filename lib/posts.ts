@@ -6,6 +6,8 @@ import { textStart } from "./rich-text"
 // The blog posts a teacher wrote for this website. They are managed on Testkart but shown only
 // here. A post has no author of its own: it is always the store.
 
+export type PostCategory = { slug: string; name: string }
+
 export type PostSummary = {
   slug: string
   title: string
@@ -14,6 +16,8 @@ export type PostSummary = {
   coverUrl: string | null
   publishedAt: string
   updatedAt: string
+  // By name.
+  categories: PostCategory[]
 }
 
 export type Post = PostSummary & { content: string }
@@ -26,6 +30,7 @@ type Row = {
   cover_url: string | null
   published_at: Date
   updated_at: Date
+  categories: PostCategory[]
 }
 
 const TTL_SECONDS = 300
@@ -33,12 +38,31 @@ const EXCERPT_LENGTH = 180
 // Enough of a post to make an excerpt from, markup included.
 const EXCERPT_SOURCE = 2000
 
+const CATEGORIES = `coalesce((
+  select json_agg(json_build_object('slug', c.slug, 'name', c.name) order by c.name)
+  from store_post_category_links l
+  join store_post_categories c on c.id = l.category_id
+  where l.post_id = store_posts.id), '[]'::json) as categories`
+
+// The number changes with the shape of PostSummary, so a new release never reads old entries.
 function key(storeId: number) {
-  return `store:posts:${storeId}`
+  return `store:posts:2:${storeId}`
 }
 
 export function postPath(slug: string) {
   return `/blog/${slug}`
+}
+
+export function categoryPath(slug: string) {
+  return `/blog/category/${slug}`
+}
+
+// The categories these posts are in, by name. One without a published post is not among them.
+export function categoriesOf(posts: PostSummary[]): PostCategory[] {
+  const bySlug = new Map(
+    posts.flatMap((p) => p.categories).map((c) => [c.slug, c])
+  )
+  return [...bySlug.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
 export function postDate(iso: string) {
@@ -58,6 +82,7 @@ function summary(row: Row): PostSummary {
     coverUrl: row.cover_url,
     publishedAt: row.published_at.toISOString(),
     updatedAt: row.updated_at.toISOString(),
+    categories: row.categories,
   }
 }
 
@@ -70,7 +95,7 @@ export const loadPosts = cache(
     if (cached) return cached
     const { rows } = await db().query<Row>(
       `select slug, title, excerpt, left(content, ${EXCERPT_SOURCE}) as content,
-         cover_url, published_at, updated_at
+         cover_url, published_at, updated_at, ${CATEGORIES}
        from store_posts
        where store_id = $1 and published
        order by published_at desc, id desc`,
@@ -98,7 +123,8 @@ export const getPost = cache(
   async (storeId: number, slug: string): Promise<Post | null> => {
     if (!storeId || !hasDatabase()) return null
     const { rows } = await db().query<Row>(
-      `select slug, title, excerpt, content, cover_url, published_at, updated_at
+      `select slug, title, excerpt, content, cover_url, published_at, updated_at,
+         ${CATEGORIES}
        from store_posts
        where store_id = $1 and slug = $2 and published`,
       [storeId, slug]

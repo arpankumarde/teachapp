@@ -25,6 +25,9 @@ export type PreviewFile = {
   total: number | null
 }
 
+// A text note anyone can read before buying.
+export type FreeText = { id: number; title: string; content: string }
+
 export type Details = {
   about: string | null
   learn: string[]
@@ -35,6 +38,7 @@ export type Details = {
   contents: { heading: string; rows: ContentRow[]; folders?: Folder[] } | null
   schedule: { label: string; value: string }[]
   preview: PreviewFile[]
+  freeTexts: FreeText[]
   reviews: Review[]
 }
 
@@ -48,6 +52,7 @@ const EMPTY: Details = {
   contents: null,
   schedule: [],
   preview: [],
+  freeTexts: [],
   reviews: [],
 }
 
@@ -164,9 +169,11 @@ function fromNotes(data: Raw): Details {
   const product = (data.product ?? {}) as Raw
   const files = rows(product.files)
   const sections = rows(product.sections)
+  const texts = rows(product.texts)
   const bySection = sections
     .map((s) => {
       const inside = files.filter((f) => f.sectionId === s.id)
+      const written = texts.filter((t) => t.sectionId === s.id).length
       const pages = inside.reduce((n, f) => n + (num(f.pageCount) ?? 0), 0)
       const bytes = inside.reduce((n, f) => n + (num(f.fileSizeBytes) ?? 0), 0)
       return {
@@ -175,6 +182,7 @@ function fromNotes(data: Raw): Details {
           inside.length > 1 ? count(inside.length, "file") : null,
           pages ? count(pages, "page") : null,
           bytes ? megabytes(bytes) : null,
+          written ? count(written, "text note") : null,
         ].filter((m): m is string => !!m),
       }
     })
@@ -321,6 +329,25 @@ export function readDetails(kind: Kind, slug: string, teacherSlug: string) {
   )
 }
 
+async function readFreeTexts(
+  data: Raw,
+  productId: number,
+  teacherSlug: string
+): Promise<FreeText[]> {
+  const texts = rows(((data.product ?? {}) as Raw).texts).filter(
+    (t) => t.isPreview === true
+  )
+  const read = await Promise.all(
+    texts.map((t) =>
+      api<FreeText>(`shop/note-text?productId=${productId}&textId=${t.id}`, {
+        revalidate: 300,
+        tags: [teacherTag(teacherSlug)],
+      }).catch(() => null)
+    )
+  )
+  return read.filter((t): t is FreeText => !!t)
+}
+
 // Fuller details than the catalogue carries. A failure leaves the page on catalogue data.
 export async function getItemDetails(
   kind: Kind,
@@ -329,9 +356,12 @@ export async function getItemDetails(
 ): Promise<Details> {
   const [details, testReviews] = await Promise.all([
     readDetails(kind, item.slug, teacherSlug)
-      .then((data) => ({
+      .then(async (data) => ({
         ...PARSE[kind](data),
         reviews: reviewsFrom(data.reviews),
+        ...(kind === "notes" && {
+          freeTexts: await readFreeTexts(data, item.id, teacherSlug),
+        }),
       }))
       .catch((e) => {
         console.error(

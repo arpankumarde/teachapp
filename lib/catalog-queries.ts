@@ -371,6 +371,15 @@ async function loadNotes(query: Query, slug: string) {
      where product_id = $1 order by order_index, id`,
     [product.id]
   )
+  // Notes still show without their texts where store-catalog.sql has not been run again.
+  const { rows: texts } = await query(
+    `select id, title, section_id, is_preview from digital_product_texts
+     where product_id = $1 order by order_index, id`,
+    [product.id]
+  ).catch((e: unknown) => {
+    console.error("[note texts]", e instanceof Error ? e.message : e)
+    return { rows: [] as Row[] }
+  })
   return {
     id: product.id,
     product: {
@@ -386,6 +395,12 @@ async function loadNotes(query: Query, slug: string) {
         sectionId: f.section_id,
       })),
       sections,
+      texts: texts.map((t) => ({
+        id: t.id,
+        title: t.title,
+        sectionId: t.section_id,
+        isPreview: t.is_preview,
+      })),
     },
     reviews: await loadReviews(query, "digital_product_id", product.id),
   }

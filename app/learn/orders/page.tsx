@@ -11,6 +11,7 @@ import {
 } from "@/components/dash"
 import { Badge } from "@/components/ui/badge"
 import { qs, studentApi } from "@/lib/client"
+import { InvoiceButton } from "../_components/invoice-button"
 import { isThisSite, statusVariant, type OrderDetails } from "../_lib/orders"
 import { useScope } from "../_lib/scope"
 import { useStudentLoad } from "../_lib/student"
@@ -22,6 +23,8 @@ type OrderRow = {
   totalAmount: number
   itemCount: number
   title: string
+  // The seller has issued an invoice for it.
+  invoiceAvailable?: boolean
 }
 
 // orders/list carries no teacher, so each order's items are read to keep only
@@ -73,6 +76,13 @@ export default function OrdersPage() {
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   Order #{o.id}, {date(o.createdAt)}
                 </p>
+                {o.status === "completed" &&
+                  o.totalAmount > 0 &&
+                  o.invoiceAvailable && (
+                    <div className="mt-2">
+                      <InvoiceButton orderId={o.id} />
+                    </div>
+                  )}
               </div>
               <div className="flex items-center gap-4">
                 <Badge variant={statusVariant(o.status)} className="capitalize">
