@@ -6,6 +6,7 @@ import {
   type RegisterState,
   type RegisterValues,
 } from "@/app/events/actions"
+import { RequiredMark } from "@/components/site/required-mark"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -33,7 +34,12 @@ export function EventForm({
     <form action={action} aria-labelledby="register-heading">
       <FieldGroup className="gap-4">
         <Field>
-          <FieldLabel htmlFor="event-name">Full name</FieldLabel>
+          <FieldLabel htmlFor="event-name">
+            <span>
+              Full name
+              <RequiredMark />
+            </span>
+          </FieldLabel>
           <Input
             id="event-name"
             name="name"
@@ -46,7 +52,12 @@ export function EventForm({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="event-email">Email</FieldLabel>
+          <FieldLabel htmlFor="event-email">
+            <span>
+              Email
+              <RequiredMark />
+            </span>
+          </FieldLabel>
           <Input
             id="event-email"
             name="email"
@@ -59,7 +70,12 @@ export function EventForm({
           />
         </Field>
         <Field>
-          <FieldLabel htmlFor="event-phone">Mobile number</FieldLabel>
+          <FieldLabel htmlFor="event-phone">
+            <span>
+              Mobile number
+              <RequiredMark />
+            </span>
+          </FieldLabel>
           <Input
             id="event-phone"
             name="phone"

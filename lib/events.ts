@@ -7,6 +7,8 @@ import { textStart } from "./rich-text"
 // shown only here, and students register through Testkart (app/events/actions.ts). The database
 // role cannot read join_url or who registered, so neither can end up on a page by mistake.
 
+export type EventPayment = { formId: string; amount: number }
+
 export type EventSummary = {
   slug: string
   title: string
@@ -23,6 +25,8 @@ export type EventSummary = {
   isOnline: boolean
   venue: string | null
   updatedAt: string
+  // The form that takes the fee (lib/forms.ts), or null when registering is free.
+  payment: EventPayment | null
 }
 
 export type StoreEvent = EventSummary & {
@@ -33,6 +37,7 @@ export type StoreEvent = EventSummary & {
 }
 
 type Row = {
+  id: number
   slug: string
   title: string
   content: string
@@ -52,14 +57,14 @@ const EXCERPT_LENGTH = 160
 const EXCERPT_SOURCE = 2000
 
 // over_at follows eventEndsAt in Testkart's helpers/storeEvents.
-const COLUMNS = `slug, title, cover_url, starts_at, ends_at,
+const COLUMNS = `id, slug, title, cover_url, starts_at, ends_at,
   coalesce(ends_at, (date_trunc('day', starts_at at time zone 'Asia/Kolkata') + interval '1 day')
     at time zone 'Asia/Kolkata') as over_at,
   coalesce(registration_closes_at, starts_at) as closes_at, is_online, venue, updated_at`
 
 // The number changes with the shape of EventSummary, so a new release never reads old entries.
 function key(storeId: number) {
-  return `store:events:2:${storeId}`
+  return `store:events:3:${storeId}`
 }
 
 export function eventPath(slug: string) {
@@ -71,7 +76,29 @@ export function registerPath(slug: string) {
   return `${eventPath(slug)}#register-heading`
 }
 
-function summary(row: Row): EventSummary {
+// Without it an event would only look free: Testkart still refuses to register anyone unpaid.
+async function paymentsOf(eventIds: number[]) {
+  const payments = new Map<number, EventPayment>()
+  if (!eventIds.length) return payments
+  try {
+    const { rows } = await db().query<{
+      id: string
+      event_id: number
+      amount: string
+    }>(
+      `select id, event_id, amount from teach_forms
+       where event_id = any($1) and published and amount > 0`,
+      [eventIds]
+    )
+    for (const row of rows)
+      payments.set(row.event_id, { formId: row.id, amount: Number(row.amount) })
+  } catch (e) {
+    console.error("[events] fees", e instanceof Error ? e.message : e)
+  }
+  return payments
+}
+
+function summary(row: Row, payment: EventPayment | null): EventSummary {
   return {
     slug: row.slug,
     title: row.title,
@@ -84,6 +111,7 @@ function summary(row: Row): EventSummary {
     isOnline: row.is_online,
     venue: row.venue,
     updatedAt: row.updated_at.toISOString(),
+    payment,
   }
 }
 
@@ -101,7 +129,8 @@ export const loadEvents = cache(
        order by starts_at, id`,
       [storeId]
     )
-    const events = rows.map(summary)
+    const payments = await paymentsOf(rows.map((row) => row.id))
+    const events = rows.map((row) => summary(row, payments.get(row.id) ?? null))
     await cacheSet(key(storeId), events, TTL_SECONDS)
     return events
   }
@@ -123,10 +152,8 @@ export const getEvents = cache(
 export const getEvent = cache(
   async (storeId: number, slug: string): Promise<StoreEvent | null> => {
     if (!storeId || !hasDatabase()) return null
-    const { rows } = await db().query<
-      Row & { id: number; seats_left: number | null }
-    >(
-      `select id, content, ${COLUMNS},
+    const { rows } = await db().query<Row & { seats_left: number | null }>(
+      `select content, ${COLUMNS},
          case when capacity is not null then
            greatest(0, capacity - (select count(*)::int from store_event_registrations r
              where r.event_id = store_events.id)) end as seats_left
@@ -135,14 +162,14 @@ export const getEvent = cache(
       [storeId, slug]
     )
     const row = rows[0]
-    return row
-      ? {
-          ...summary(row),
-          id: row.id,
-          content: row.content,
-          seatsLeft: row.seats_left,
-        }
-      : null
+    if (!row) return null
+    const payments = await paymentsOf([row.id])
+    return {
+      ...summary(row, payments.get(row.id) ?? null),
+      id: row.id,
+      content: row.content,
+      seatsLeft: row.seats_left,
+    }
   }
 )
 
@@ -217,6 +244,8 @@ export type EventInvite = {
   time: string
   place: string
   isOnline: boolean
+  // Zero when registering is free.
+  fee: number
   closes: string
 }
 
@@ -254,6 +283,7 @@ export function openInvites(
       ...eventWhen(e),
       place: e.isOnline ? "Online" : (e.venue ?? "Venue to be announced"),
       isOnline: e.isOnline,
+      fee: e.payment?.amount ?? 0,
       closes: `${part(e.closesAt, { day: "numeric", month: "short" })}, ${eventTime(e.closesAt)}`,
     }))
 }

@@ -40,6 +40,7 @@ import {
   howSoon,
   type StoreEvent,
 } from "@/lib/events"
+import { formPath } from "@/lib/forms"
 import { rupees } from "@/lib/product"
 import { articleHtml } from "@/lib/rich-text"
 import { getToken, getUser } from "@/lib/session"
@@ -116,7 +117,9 @@ function stepsOf(event: StoreEvent, test: EventTest | "unavailable" | null) {
   return [
     {
       title: "Register",
-      text: "Sign in, then enter your name, email and mobile number.",
+      text: event.payment
+        ? "Sign in, enter your details and pay the fee."
+        : "Sign in, then enter your name, email and mobile number.",
     },
     ...(event.isOnline
       ? [
@@ -321,7 +324,8 @@ export default async function EventPage({
               <span className="rounded-full bg-event-cta px-3 py-0.5 text-sm font-bold text-event-cta-ink">
                 {ended ? "Ended" : howSoon(event.startsAt)}
               </span>
-              {event.isOnline ? "Free online event" : "Free event"}
+              {event.payment ? `${rupees(event.payment.amount)} ` : "Free "}
+              {event.isOnline ? "online event" : "event"}
             </p>
             <h1 className="text-[1.75rem] leading-[1.15] font-bold tracking-[-0.02em] text-balance wrap-anywhere sm:text-[clamp(2rem,3.8vw,2.75rem)] sm:leading-[1.1]">
               {event.title}
@@ -367,7 +371,9 @@ export default async function EventPage({
                   ? "Your registration"
                   : closed
                     ? "Registration"
-                    : "Register for free"}
+                    : event.payment
+                      ? `Register for ${rupees(event.payment.amount)}`
+                      : "Register for free"}
               </h2>
               {registration ? (
                 <Registered
@@ -412,7 +418,18 @@ export default async function EventPage({
                       </li>
                     )}
                   </ul>
-                  {user ? (
+                  {event.payment ? (
+                    <Link
+                      href={formPath(event.payment.formId)}
+                      prefetch={false}
+                      className={cn(
+                        buttonVariants({ size: "lg" }),
+                        "h-12 w-full text-base font-bold"
+                      )}
+                    >
+                      Register and pay
+                    </Link>
+                  ) : user ? (
                     <EventForm
                       slug={event.slug}
                       storeName={store.name}

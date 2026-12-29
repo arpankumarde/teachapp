@@ -59,7 +59,7 @@ export function signatureHeaders(
     ...(caller.context && {
       "X-TeachApp-Client-Context": headerSafe(
         encodeURIComponent(caller.context),
-        1000
+        2000
       ),
     }),
   }

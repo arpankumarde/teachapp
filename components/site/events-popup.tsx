@@ -13,6 +13,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { EventRings } from "@/components/site/event-rings"
 import { Button, buttonVariants } from "@/components/ui/button"
 import type { EventInvite } from "@/lib/events"
+import { rupees } from "@/lib/product"
 import { cn } from "@/lib/utils"
 
 const OPEN_AFTER_MS = 1200
@@ -61,7 +62,8 @@ function Ticket({
             <span className="rounded-full bg-event-cta px-2.5 py-0.5 text-xs leading-normal font-bold text-event-cta-ink">
               {event.soon}
             </span>
-            {event.isOnline ? "Free online event" : "Free event"}
+            {event.fee > 0 ? `${rupees(event.fee)} ` : "Free "}
+            {event.isOnline ? "online event" : "event"}
           </p>
           <h2 className="line-clamp-2 text-xl leading-[1.25] font-bold tracking-[-0.01em] text-balance wrap-anywhere">
             {event.title}
@@ -116,7 +118,9 @@ function Ticket({
                 "h-12 w-full text-base font-bold"
               )}
             >
-              Register for free
+              {event.fee > 0
+                ? `Register for ${rupees(event.fee)}`
+                : "Register for free"}
               <span className="sr-only">: {event.title}</span>
               <ArrowRight aria-hidden />
             </Link>
