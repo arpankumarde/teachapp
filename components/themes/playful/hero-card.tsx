@@ -1,18 +1,20 @@
 import Link from "next/link"
 import { imageOf } from "@/components/site/product"
-import { SectionIcon } from "@/components/site/section-icon"
 import type { Tone } from "@/components/site/tone"
 import { buttonVariants } from "@/components/ui/button"
 import {
   effectivePrice,
+  factsOf,
   KIND_NOUN,
   listPrice,
+  OTHER_EXAMS,
   rupees,
   savingPercent,
   type Item,
   type Kind,
 } from "@/lib/product"
 import { cn } from "@/lib/utils"
+import { KindArt } from "./art"
 import { Facts, Popularity } from "./product-card"
 import { PALETTE } from "./tones"
 
@@ -36,14 +38,40 @@ function Cover({
         className={cn("aspect-video object-cover", className)}
       />
     )
+  return <Poster item={item} kind={kind} className={className} />
+}
+
+// Stands in for missing artwork: the exam set large, as teachers' own artwork does.
+// Everything is sized from the poster's width, so it reads the same at any size.
+function Poster({
+  item,
+  kind,
+  className,
+}: Omit<Props, "tone"> & { className?: string }) {
+  const exam = item.examName !== OTHER_EXAMS ? item.examName : null
+  const name = exam || item.category || KIND_NOUN[kind]
+  const fact = factsOf(item).find((f) => f.label !== "Language")
   return (
     <span
+      aria-hidden
       className={cn(
-        "flex aspect-video items-center justify-center bg-card text-(--tone-ink)",
+        "@container flex aspect-video overflow-hidden border border-(--tone-edge)/50 bg-card",
         className
       )}
     >
-      <SectionIcon kind={kind} className="size-8" />
+      <span className="flex w-full items-center gap-[3cqi] ps-[8cqi] pe-[4cqi]">
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-[4cqi]">
+          <span className="line-clamp-3 font-heading text-[length:11cqi] leading-[1.1] font-extrabold tracking-[-0.02em] text-foreground">
+            {name}
+          </span>
+          {fact && (
+            <span className="rounded-full bg-(--tone) px-[4cqi] py-[1cqi] text-[length:7cqi] leading-snug font-bold whitespace-nowrap text-(--tone-ink)">
+              {fact.value}
+            </span>
+          )}
+        </span>
+        <KindArt kind={kind} className="w-[32cqi] shrink-0" />
+      </span>
     </span>
   )
 }
@@ -77,17 +105,21 @@ export function LeadBlock({ item, kind, tone }: Props) {
       href={`/${kind}/${item.slug}`}
       className={cn(
         BLOCK,
-        "flex flex-col gap-3.5 rounded-3xl p-3.5 sm:gap-5 sm:rounded-[2rem] sm:p-6",
+        "flex flex-col gap-3 rounded-3xl p-3.5 sm:rounded-[2rem] sm:p-5",
         PALETTE[tone]
       )}
     >
-      <Cover item={item} kind={kind} className="w-full rounded-2xl" />
+      <Cover
+        item={item}
+        kind={kind}
+        className="w-full rounded-2xl lg:aspect-[2/1] lg:bg-card lg:object-contain"
+      />
       <span className="flex flex-1 flex-col gap-1.5 px-1">
         <span className="flex items-center justify-between gap-3 text-[0.8125rem] font-semibold text-(--tone-ink) sm:text-sm">
           <span className="first-letter:uppercase">{KIND_NOUN[kind]}</span>
           <Popularity item={item} />
         </span>
-        <span className="line-clamp-3 font-heading text-[1.0625rem] leading-snug font-bold tracking-[-0.015em] sm:text-2xl">
+        <span className="line-clamp-3 font-heading text-[1.0625rem] leading-snug font-bold tracking-[-0.015em] sm:text-xl">
           {item.title}
         </span>
         <span className="mt-0.5 block sm:mt-1.5 [&_ul]:text-foreground sm:[&_ul]:text-[0.9375rem]">

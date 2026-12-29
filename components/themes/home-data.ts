@@ -17,6 +17,8 @@ export type HomeData = {
   freePicks: { item: Item; kind: Kind }[]
   freeCount: number
   trust: { icon: LucideIcon; text: string }[]
+  // A few headline numbers, each a large value over what it counts.
+  stats: { value: string; label: string; star?: boolean }[]
   subjects: string[]
   intro: string
   socials: SocialLink[]

@@ -344,6 +344,7 @@ export function PlayfulHome({
   freePicks,
   freeCount,
   trust,
+  stats,
   subjects,
   intro,
   socials,
@@ -371,7 +372,7 @@ export function PlayfulHome({
       <Storefront
         store={store}
         shelves={shelves}
-        trust={trust}
+        stats={stats}
         subjects={subjects}
       />
 

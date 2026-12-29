@@ -133,6 +133,23 @@ export function subjectsOf(item: Item): string[] {
   return [raw]
 }
 
+// Items taught in more than one language list them together: "English, Hindi".
+export function languagesOf(item: Item): string[] {
+  return (item.language ?? "")
+    .split(",")
+    .map((l) => l.trim())
+    .filter(Boolean)
+}
+
+// Each value the items carry and how many carry it, the most common first.
+export function countValues(items: Item[], valuesOf: (i: Item) => string[]) {
+  const counts = new Map<string, number>()
+  for (const i of items)
+    for (const v of new Set(valuesOf(i).map((v) => v.trim())))
+      if (v) counts.set(v, (counts.get(v) ?? 0) + 1)
+  return [...counts].sort((a, b) => b[1] - a[1])
+}
+
 export function ratingOf(item: Item) {
   const value = Number(item.rating ?? item.avgRating ?? 0)
   const count = item.reviewsCount ?? item.ratingsCount ?? 0

@@ -17,7 +17,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // The whole store on one page, and where the store-wide search lands (/shop?q=...).
 export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
-  const { q, exam } = await searchParams
+  const { q, exam, subject, language } = await searchParams
   const shelves = shelvesOf(await getStoreProfile())
   if (!shelves.length) notFound()
 
@@ -31,10 +31,12 @@ export default async function ShopPage({ searchParams }: PageProps<"/shop">) {
       />
       <div className={cn(CONTAINER, "pt-4")}>
         <Catalogue
-          key={`${q ?? ""}|${exam ?? ""}`}
+          key={[q, exam, subject, language].join("|")}
           shelves={shelves}
           sortable
           initialExam={typeof exam === "string" ? exam : null}
+          initialSubject={typeof subject === "string" ? subject : null}
+          initialLanguage={typeof language === "string" ? language : null}
           initialQuery={typeof q === "string" ? q.slice(0, 100) : ""}
         />
       </div>

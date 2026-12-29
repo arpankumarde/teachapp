@@ -1,4 +1,4 @@
-import { GraduationCap, Languages, MapPin, Star, Users } from "lucide-react"
+import { GraduationCap, Languages, MapPin, Star } from "lucide-react"
 import type { Metadata } from "next"
 import type { Slide } from "@/components/site/banners"
 import { EventsPopup } from "@/components/site/events-popup"
@@ -92,11 +92,6 @@ export default async function Home() {
   ].filter((t) => t !== null)
 
   const followers = profile.followerCount ?? 0
-  if (followers >= 50)
-    trust.push({
-      icon: Users,
-      text: `${followers.toLocaleString("en-IN")} followers`,
-    })
   const subjects = (teacher.expertiseAreas ?? []).slice(0, 8)
 
   const ratings = summaryOf(shelves.flatMap((s) => s.items))
@@ -105,6 +100,40 @@ export default async function Home() {
       icon: Star,
       text: `${ratings.average.toFixed(1)} average from ${ratings.count.toLocaleString("en-IN")} ratings`,
     })
+
+  // Three at most, the most telling first. Bundles repeat other products'
+  // questions, so only test series are counted.
+  const questions = shelves
+    .filter((s) => s.kind === "test")
+    .flatMap((s) => s.items)
+    .reduce((n, i) => n + (i.totalQuestions ?? 0), 0)
+  const stats = [
+    ratings && ratings.count >= MIN_RATINGS
+      ? {
+          value: ratings.average.toFixed(1),
+          label: `${ratings.count.toLocaleString("en-IN")} ratings`,
+          star: true,
+        }
+      : null,
+    questions >= 200
+      ? {
+          value: `${(Math.floor(questions / 100) * 100).toLocaleString("en-IN")}+`,
+          label: "Practice questions",
+        }
+      : null,
+    teacher.yearsOfExperience
+      ? { value: `${teacher.yearsOfExperience}`, label: "Years teaching" }
+      : null,
+    teacher.languages?.length
+      ? {
+          value: teacher.languages.join(", "),
+          label: teacher.languages.length > 1 ? "Languages" : "Language",
+        }
+      : null,
+  ]
+    .filter((s) => s !== null)
+    .slice(0, 3)
+
   const [quotes, posts, events] = await Promise.all([
     getStoreQuotes(profile.tests, teacher.slug),
     getPosts(store.id),
@@ -145,6 +174,7 @@ export default async function Home() {
     freePicks,
     freeCount,
     trust,
+    stats,
     subjects,
     intro,
     socials: socialLinks(teacher.socialLinks),

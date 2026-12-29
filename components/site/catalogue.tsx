@@ -2,6 +2,7 @@
 
 import {
   ArrowUpDown,
+  BookOpen,
   ChevronDown,
   Languages,
   Search,
@@ -13,8 +14,10 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { useId, useMemo, useRef, useState } from "react"
 import { PAGE_SIZE, pageCount, readPage } from "@/lib/paging"
 import {
+  countValues,
   effectivePrice,
   freeSampleOf,
+  languagesOf,
   learnersOf,
   OTHER_EXAMS,
   ratingOf,
@@ -96,12 +99,16 @@ export function Catalogue({
   shelves,
   sortable = false,
   initialExam = null,
+  initialSubject = null,
+  initialLanguage = null,
   initialQuery = "",
 }: {
   shelves: Shelf[]
   sortable?: boolean
   // From the address, so the home page can link straight to one exam.
   initialExam?: string | null
+  initialSubject?: string | null
+  initialLanguage?: string | null
   // From the address too: the store-wide search lands on /shop?q=...
   initialQuery?: string
 }) {
@@ -114,7 +121,22 @@ export function Catalogue({
       ? initialExam
       : null
   })
-  const [language, setLanguage] = useState<string | null>(null)
+  const [subject, setSubject] = useState<string | null>(() =>
+    shelves.some((s) =>
+      s.items.some((i) =>
+        subjectsOf(i).some((v) => v.trim() === initialSubject)
+      )
+    )
+      ? initialSubject
+      : null
+  )
+  const [language, setLanguage] = useState<string | null>(() =>
+    shelves.some((s) =>
+      s.items.some((i) => languagesOf(i).includes(initialLanguage ?? ""))
+    )
+      ? initialLanguage
+      : null
+  )
   const [tryFree, setTryFree] = useState(false)
   const [allExams, setAllExams] = useState(false)
   const [sort, setSort] = useState<Sort>("recommended")
@@ -132,7 +154,8 @@ export function Catalogue({
       ),
     [all]
   )
-  const languages = useMemo(() => countBy(all, (i) => i.language), [all])
+  const subjects = useMemo(() => countValues(all, subjectsOf), [all])
+  const languages = useMemo(() => countValues(all, languagesOf), [all])
   const canTryFree = useMemo(
     () =>
       all.some((i) => effectivePrice(i) === 0 || freeSampleOf(i) > 0) &&
@@ -182,7 +205,8 @@ export function Catalogue({
   const keep = (i: Item) =>
     (!q || matches(i, q)) &&
     (!exam || (i.examName || OTHER_EXAMS) === exam) &&
-    (!language || i.language === language) &&
+    (!subject || subjectsOf(i).some((v) => v.trim() === subject)) &&
+    (!language || languagesOf(i).includes(language)) &&
     (!tryFree || effectivePrice(i) === 0 || freeSampleOf(i) > 0)
 
   const total = all.length
@@ -190,7 +214,7 @@ export function Catalogue({
     .map((s) => ({ ...s, items: sortItems(s.items.filter(keep), sort) }))
     .filter((s) => s.items.length > 0)
   const shown = visible.reduce((n, s) => n + s.items.length, 0)
-  const filtered = !!(q || exam || language || tryFree)
+  const filtered = !!(q || exam || subject || language || tryFree)
   const single = shelves.length === 1
   const controls = sortable && total > 3
 
@@ -222,15 +246,16 @@ export function Catalogue({
     toFirstPage()
     setQuery("")
     setExam(null)
+    setSubject(null)
     setLanguage(null)
     setTryFree(false)
   }
 
   return (
     <div className="flex flex-col gap-4">
-      {(controls || exams.length > 1) && (
+      {(controls || exams.length > 1 || subject || language) && (
         <div className="flex flex-col gap-3">
-          {(controls || languages.length > 1) && (
+          {(controls || subjects.length > 1 || languages.length > 1) && (
             <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               {controls && (
                 <div className="relative min-w-0 basis-full lg:flex-1 lg:basis-0">
@@ -254,7 +279,28 @@ export function Catalogue({
                   />
                 </div>
               )}
-              {languages.length > 1 && (
+              {(subjects.length > 1 || subject) && (
+                <Picker
+                  label="Subject"
+                  icon={BookOpen}
+                  value={subject ?? ""}
+                  onChange={(v) => {
+                    toFirstPage()
+                    setSubject(v || null)
+                  }}
+                  options={[
+                    { value: "", label: "All subjects", count: total },
+                    ...subjects.map(([name, count]) => ({
+                      value: name,
+                      label: name,
+                      count,
+                    })),
+                  ]}
+                  active={subject !== null}
+                  className="max-sm:basis-2/5 sm:w-52"
+                />
+              )}
+              {(languages.length > 1 || language) && (
                 <Picker
                   label="Language"
                   icon={Languages}
