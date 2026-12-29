@@ -5,6 +5,7 @@ import { notFound } from "next/navigation"
 import { JsonLd } from "@/components/site/json-ld"
 import { PageHeader } from "@/components/site/page-header"
 import { PostGrid } from "@/components/site/posts"
+import { PROSE } from "@/components/site/prose"
 import { ShareButton } from "@/components/site/share-button"
 import { CONTAINER } from "@/components/site/shell"
 import {
@@ -20,9 +21,6 @@ import { requireStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 const MORE_POSTS = 3
-
-const PROSE =
-  "text-[1.0625rem] leading-relaxed wrap-anywhere sm:text-lg sm:leading-relaxed [&_a]:font-medium [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4 [&_blockquote]:my-6 [&_blockquote]:rounded-xl [&_blockquote]:bg-tint [&_blockquote]:px-5 [&_blockquote]:py-4 [&_blockquote>:last-child]:mb-0 [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:text-2xl [&_h2]:leading-snug [&_h2]:font-bold [&_h3]:mt-8 [&_h3]:mb-2 [&_h3]:text-xl [&_h3]:leading-snug [&_h3]:font-semibold [&_img]:my-6 [&_img]:h-auto [&_img]:max-w-full [&_img]:rounded-xl [&_li]:mb-1.5 [&_li>p]:mb-0 [&_ol]:mb-4 [&_ol]:list-decimal [&_ol]:ps-6 [&_p]:mb-4 [&_strong]:font-semibold [&_ul]:mb-4 [&_ul]:list-disc [&_ul]:ps-6 [&>:first-child]:mt-0"
 
 // Newest first, those that share a category before the rest.
 function morePosts(post: PostSummary, posts: PostSummary[]) {

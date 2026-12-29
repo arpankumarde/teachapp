@@ -193,7 +193,7 @@ export async function Checkout({
 
         <section
           aria-labelledby="summary"
-          className="flex flex-col gap-5 rounded-2xl bg-card p-5 shadow-card sm:p-6 lg:sticky lg:top-20"
+          className="flex flex-col gap-5 rounded-2xl bg-card p-5 shadow-card sm:p-6 lg:sticky lg:top-[calc(5rem+var(--headline))]"
         >
           <h2 id="summary" className="text-xl leading-tight font-bold">
             Order summary

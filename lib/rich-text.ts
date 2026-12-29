@@ -50,6 +50,9 @@ export function plainText(input: string) {
     .trim()
 }
 
+// Kept in posts and events only. The column widths the editor writes are dropped.
+const TABLE_TAGS = new Set(["table", "thead", "tbody", "tr", "th", "td"])
+
 const ARTICLE_TAG =
   /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"<]*"|'[^'<]*'|[^'"<>])*)>/g
 const UPLOADS = "https://cdn.testkart.in/"
@@ -78,6 +81,18 @@ function escapeAttribute(value: string) {
   return escapeText(value.replace(/&/g, "&amp;")).replace(/"/g, "&quot;")
 }
 
+// A table tag, keeping only how many columns or rows a cell covers.
+function tableTag(closing: string, name: string, attributes: string) {
+  let spans = ""
+  if (!closing && (name === "td" || name === "th")) {
+    for (const span of ["colspan", "rowspan"]) {
+      const value = attribute(attributes, span)
+      if (/^([2-9]|[1-9]\d)$/.test(value)) spans += ` ${span}="${value}"`
+    }
+  }
+  return `<${closing}${name}${spans}>`
+}
+
 // The opening tag to print, or nothing when the address is not one a post may use.
 function articleTag(name: string, attributes: string) {
   if (name === "a") {
@@ -92,7 +107,7 @@ function articleTag(name: string, attributes: string) {
     : ""
 }
 
-// richText for blog posts: also keeps links, and images uploaded through Testkart.
+// richText for blog posts and events: also keeps tables, links, and images uploaded through Testkart.
 export function articleHtml(source: string): string {
   let out = ""
   let last = 0
@@ -100,6 +115,7 @@ export function articleHtml(source: string): string {
     out += escapeText(source.slice(last, m.index))
     const name = m[2].toLowerCase()
     if (ALLOWED.has(name)) out += name === "br" ? "<br>" : `<${m[1]}${name}>`
+    else if (TABLE_TAGS.has(name)) out += tableTag(m[1], name, m[3])
     else if (name === "a" && m[1]) out += "</a>"
     else if ((name === "a" || name === "img") && !m[1])
       out += articleTag(name, m[3])
@@ -113,7 +129,7 @@ export function textStart(html: string, length: number) {
   const text = decode(
     html
       .replace(/<[^>]*$/, "")
-      .replace(/<(?:br|\/(?:p|h[1-4]|li|blockquote))\b[^>]*>/gi, " ")
+      .replace(/<(?:br|\/(?:p|h[1-4]|li|blockquote|th|td))\b[^>]*>/gi, " ")
       .replace(/<[^>]*>/g, "")
   )
     .replace(/\s+/g, " ")

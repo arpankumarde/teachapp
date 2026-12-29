@@ -1,20 +1,23 @@
 import type { MetadataRoute } from "next"
 import { freeShelvesOf, getProfile, shelvesOf } from "@/lib/catalog"
+import { eventPath, getEvents, splitEvents } from "@/lib/events"
 import { getStorePages } from "@/lib/policies"
 import { categoriesOf, categoryPath, getPosts, postPath } from "@/lib/posts"
 import { getStore } from "@/lib/store"
 
-// The home page, listing and info pages, and every public product and post of this store only.
+// The home page, listing and info pages, and every public product, post and coming event of this store only.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const store = await getStore()
   if (!store) return []
-  const [profile, pages, posts] = await Promise.all([
+  const [profile, pages, posts, events] = await Promise.all([
     getProfile(store.teacherSlug).catch(() => null),
     getStorePages(store.id),
     getPosts(store.id),
+    getEvents(store.id),
   ])
   if (!profile) return [{ url: `${store.origin}/` }]
 
+  const { upcoming } = splitEvents(events)
   const shelves = shelvesOf(profile)
   const url = (path: string) => `${store.origin}${path}`
 
@@ -55,6 +58,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...posts.map((p) => ({
       url: url(postPath(p.slug)),
       lastModified: p.updatedAt,
+      priority: 0.6,
+    })),
+    ...(upcoming.length
+      ? [
+          {
+            url: url("/events"),
+            changeFrequency: "daily" as const,
+            priority: 0.6,
+          },
+        ]
+      : []),
+    ...upcoming.map((e) => ({
+      url: url(eventPath(e.slug)),
+      lastModified: e.updatedAt,
       priority: 0.6,
     })),
     ...pages.map((p) => ({

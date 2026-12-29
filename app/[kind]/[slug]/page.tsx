@@ -314,7 +314,7 @@ export default async function ItemPage({
           id="buy"
           className="relative z-10 scroll-mt-24 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-7"
         >
-          <div className="overflow-hidden rounded-2xl bg-card shadow-card lg:sticky lg:top-20">
+          <div className="overflow-hidden rounded-2xl bg-card shadow-card lg:sticky lg:top-[calc(5rem+var(--headline))]">
             <Cover item={item} kind={kind} className="border-b" />
             <div className="flex flex-col gap-4 p-5">
               <div className="flex flex-col gap-1">

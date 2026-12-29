@@ -1,6 +1,7 @@
 import { revalidateTag } from "next/cache"
 import { teacherTag } from "@/lib/catalog"
 import { forgetCatalog } from "@/lib/catalog-cache"
+import { forgetEvents } from "@/lib/events"
 import { isCustomDomain, storeNameProblem } from "@/lib/hosts"
 import { forgetPages } from "@/lib/policies"
 import { forgetPosts } from "@/lib/posts"
@@ -33,6 +34,7 @@ export async function POST(request: Request) {
   if (Number.isInteger(input.storeId) && (input.storeId as number) > 0) {
     const storeId = input.storeId as number
     await Promise.all([
+      forgetEvents(storeId),
       forgetPages(storeId),
       forgetPosts(storeId),
       forgetRedirects(storeId),

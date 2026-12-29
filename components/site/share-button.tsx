@@ -40,11 +40,13 @@ export function ShareButton({
   // "this course", "these study notes"
   what,
   storeName,
+  className,
 }: {
   url: string
   title: string
   what: string
   storeName: string
+  className?: string
 }) {
   const inputId = useId()
   const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle")
@@ -62,7 +64,9 @@ export function ShareButton({
 
   return (
     <Dialog onOpenChange={() => setCopy("idle")}>
-      <DialogTrigger render={<Button variant="outline" size="lg" />}>
+      <DialogTrigger
+        render={<Button variant="outline" size="lg" className={className} />}
+      >
         <Share2 aria-hidden />
         Share
       </DialogTrigger>

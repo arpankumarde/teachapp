@@ -18,6 +18,7 @@ import {
 import "./globals.css"
 import { ClientContext } from "@/components/client-context"
 import { SiteChrome } from "@/components/site/chrome"
+import { EventsHeadline } from "@/components/site/events-headline"
 import type { Brand, NavItem } from "@/components/site/shell"
 import { StoreTrackers } from "@/components/site/store-trackers"
 import { ThemeProvider } from "@/components/site/theme-context"
@@ -26,6 +27,7 @@ import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { readCart } from "@/lib/cart"
 import { freeShelvesOf, getProfile, shelvesOf } from "@/lib/catalog"
+import { getEvents, openInvites } from "@/lib/events"
 import { getStorePages } from "@/lib/policies"
 import { getPosts } from "@/lib/posts"
 import { getUser } from "@/lib/session"
@@ -125,12 +127,19 @@ const fontMono = Geist_Mono({
 async function getSite() {
   const store = await getStore()
   if (!store) return null
-  const [profile, pages, posts] = await Promise.all([
+  const [profile, pages, posts, events] = await Promise.all([
     getProfile(store.teacherSlug).catch(() => null),
     getStorePages(store.id),
     getPosts(store.id),
+    getEvents(store.id),
   ])
-  return { store, profile, pages, hasBlog: posts.length > 0 }
+  return {
+    store,
+    profile,
+    pages,
+    hasBlog: posts.length > 0,
+    invites: openInvites(events),
+  }
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -214,13 +223,16 @@ export default async function RootLayout({
             <Toaster>
               <SiteChrome
                 header={
-                  <Header
-                    brand={brand}
-                    nav={browse}
-                    signedIn={!!user}
-                    showCart={!site?.profile || shelves.length > 0}
-                    cartCount={cart.length}
-                  />
+                  <div className="sticky top-0 z-40">
+                    <Header
+                      brand={brand}
+                      nav={browse}
+                      signedIn={!!user}
+                      showCart={!site?.profile || shelves.length > 0}
+                      cartCount={cart.length}
+                    />
+                    <EventsHeadline events={site?.invites ?? []} />
+                  </div>
                 }
                 footer={
                   <Footer

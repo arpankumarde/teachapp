@@ -1,6 +1,7 @@
 import { GraduationCap, Languages, MapPin, Star, Users } from "lucide-react"
 import type { Metadata } from "next"
 import type { Slide } from "@/components/site/banners"
+import { EventsPopup } from "@/components/site/events-popup"
 import { JsonLd } from "@/components/site/json-ld"
 import { imageOf } from "@/components/site/product"
 import { THEME_PARTS } from "@/components/themes"
@@ -11,6 +12,7 @@ import {
   getStoreProfile,
   shelvesOf,
 } from "@/lib/catalog"
+import { getEvents, openInvites } from "@/lib/events"
 import { flags } from "@/lib/flags"
 import { getOfferings } from "@/lib/live-server"
 import { getPosts } from "@/lib/posts"
@@ -103,9 +105,10 @@ export default async function Home() {
       icon: Star,
       text: `${ratings.average.toFixed(1)} average from ${ratings.count.toLocaleString("en-IN")} ratings`,
     })
-  const [quotes, posts] = await Promise.all([
+  const [quotes, posts, events] = await Promise.all([
     getStoreQuotes(profile.tests, teacher.slug),
     getPosts(store.id),
+    getEvents(store.id),
   ])
 
   // Only the empty store's home has a Follow button.
@@ -170,6 +173,7 @@ export default async function Home() {
       />
 
       <ThemeHome {...data} />
+      <EventsPopup events={openInvites(events)} />
     </>
   )
 }

@@ -64,7 +64,7 @@ export function SiteHeader({
   cartCount,
 }: SiteHeaderProps) {
   return (
-    <header className="sticky top-0 z-40 border-b bg-background">
+    <header className="relative border-b bg-background">
       <div className={cn(CONTAINER, "flex h-16 items-center gap-6")}>
         <BrandMark brand={brand} />
         <NavLinks

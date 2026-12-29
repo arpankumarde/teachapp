@@ -24,11 +24,13 @@ type LiveDetails = {
   id: number
   title: string
   description: string | null
-  startTime: string
+  // Null when it opened as soon as it was published.
+  startTime: string | null
   endTime: string
   hasPrizes: boolean
   totalPrizePool: number
   isEnrolled: boolean
+  // True from the moment a paper is opened, not only once it is handed in.
   hasAttempted: boolean
   slug: string
   mockTestDetails: {
@@ -74,7 +76,7 @@ export default function LiveTestPage() {
       studentApi<Leaderboard>(
         `live-tests/leaderboard${qs({ liveTestId: details.id })}`
       ).catch(() => null),
-      details.isEnrolled && !details.hasAttempted && itemId
+      details.isEnrolled && itemId
         ? studentApi<{ attempt: Saved }>(
             `student/test-item/saved-attempt${qs({ testItemId: itemId })}`
           ).catch(() => ({ attempt: null }))
@@ -89,7 +91,7 @@ export default function LiveTestPage() {
 
   const { details: d, board, saved, loadedAt } = data
   const itemId = d.mockTestDetails.firstTestItemId
-  const start = Date.parse(d.startTime)
+  const start = d.startTime ? Date.parse(d.startTime) : 0
   const end = Date.parse(d.endTime)
   const isLive = loadedAt >= start && loadedAt <= end
   const upcoming = loadedAt < start
@@ -132,12 +134,17 @@ export default function LiveTestPage() {
           ) : (
             <Badge variant="outline">Not enrolled</Badge>
           )}
-          {d.hasAttempted && <Badge variant="secondary">Attempted</Badge>}
+          {d.hasAttempted && !saved && (
+            <Badge variant="secondary">Attempted</Badge>
+          )}
         </div>
         <FactGrid
           tone="live"
           rows={[
-            { label: "Starts", value: date(d.startTime) },
+            {
+              label: "Starts",
+              value: d.startTime ? date(d.startTime) : "Open now",
+            },
             { label: "Ends", value: date(d.endTime) },
             {
               label: "Duration",
@@ -167,12 +174,6 @@ export default function LiveTestPage() {
               </LinkButton>
             </AlertDescription>
           </Alert>
-        ) : d.hasAttempted ? (
-          <div>
-            <LinkButton href={resultsHref(itemId, d.slug || slug)}>
-              See my result
-            </LinkButton>
-          </div>
         ) : saved ? (
           <div>
             <Button
@@ -190,6 +191,12 @@ export default function LiveTestPage() {
             >
               Continue my attempt
             </Button>
+          </div>
+        ) : d.hasAttempted ? (
+          <div>
+            <LinkButton href={resultsHref(itemId, d.slug || slug)}>
+              See my result
+            </LinkButton>
           </div>
         ) : isLive ? (
           <div>

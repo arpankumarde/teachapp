@@ -28,6 +28,12 @@
   --color-sheet-line: var(--sheet-line);
   --color-sheet-row: var(--sheet-row);
   --color-primary-hover: var(--primary-hover);
+  --color-event: var(--event);
+  --color-event-deep: var(--event-deep);
+  --color-event-muted: var(--event-muted);
+  --color-event-tint: var(--event-tint);
+  --color-event-cta: var(--event-cta);
+  --color-event-cta-ink: var(--event-cta-ink);
   --color-paper-test: var(--paper-test);
   --color-paper-test-ink: var(--paper-test-ink);
   --color-paper-course: var(--paper-course);
@@ -92,6 +98,15 @@
    These are the classic theme; the others override them below (lib/theme.ts). */
 :root {
   color-scheme: light;
+  /* The height of the strip above the header (components/site/events-headline.tsx). */
+  --headline: 0px;
+  /* The events strip and card: white text on --event, one bright button. */
+  --event: #24388f;
+  --event-deep: #17246a;
+  --event-muted: #c6cff2;
+  --event-tint: #e9ecf8;
+  --event-cta: #fae8ad;
+  --event-cta-ink: #171c3b;
   --font-body: var(--font-latin);
   --font-title: var(--font-latin);
   --primary-fill: var(--primary);
@@ -159,6 +174,12 @@
 [data-theme="playful"] {
   --font-body: var(--font-inter);
   --font-title: var(--font-jakarta);
+  --event: #433465;
+  --event-deep: #2d2247;
+  --event-muted: #d2c8ea;
+  --event-tint: #efeaf9;
+  --event-cta: #fdba91;
+  --event-cta-ink: #212736;
   --background: #fffdf9;
   --foreground: #212736;
   --card-foreground: #212736;
@@ -226,6 +247,10 @@
   --sidebar-ring: #d86931;
 }
 
+html:has([data-headline]) {
+  --headline: 3rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -239,6 +264,7 @@
   }
   html {
     @apply font-sans;
+    scroll-padding-top: var(--headline);
     text-rendering: optimizeLegibility;
   }
   h1,

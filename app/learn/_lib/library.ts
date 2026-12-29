@@ -3,6 +3,8 @@ import { redirect } from "next/navigation"
 import { cache } from "react"
 import { api, ApiError } from "@/lib/api"
 import { getStoreProfile } from "@/lib/catalog"
+import { query } from "@/lib/catalog-cache"
+import { hasDatabase } from "@/lib/db"
 import type { Item, Kind } from "@/lib/product"
 import { isAuthError } from "@/lib/error-text"
 import { getToken } from "@/lib/session"
@@ -45,6 +47,7 @@ export type EnrolledCourse = Owned & {
 
 export type EnrolledLiveTest = {
   id: number
+  mockTestId: number
   slug: string
   title: string
   thumbnailUrl: string | null
@@ -100,6 +103,21 @@ export const getCourses = cache(async (page: string) => {
   )
 })
 
+// Which of these papers are this teacher's, on sale or not. Null when that cannot be read.
+async function papersOf(teacherId: number, ids: number[]) {
+  if (!ids.length || !hasDatabase()) return null
+  try {
+    const { rows } = await query(
+      "select id from mock_tests where teacher_id = $1 and id = any($2)",
+      [teacherId, ids]
+    )
+    return new Set(rows.map((r) => Number(r.id)))
+  } catch (e) {
+    console.error("[learn]", e instanceof Error ? e.message : e)
+    return null
+  }
+}
+
 export const getLiveTests = cache(async (page: string) => {
   const [profile, res] = await Promise.all([
     getStoreProfile(),
@@ -108,8 +126,16 @@ export const getLiveTests = cache(async (page: string) => {
       page
     ),
   ])
-  const ids = new Set(profile.liveTests.map((t) => t.id))
-  return res?.enrolledLiveTests.filter((t) => ids.has(t.id)) ?? null
+  if (!res) return null
+  // A test leaves the store when the teacher unlists it, but whoever joined it keeps it.
+  const papers = await papersOf(
+    profile.teacher.id,
+    res.enrolledLiveTests.map((t) => t.mockTestId)
+  )
+  const onSaleIds = new Set(profile.liveTests.map((t) => t.id))
+  return res.enrolledLiveTests.filter((t) =>
+    papers ? papers.has(t.mockTestId) : onSaleIds.has(t.id)
+  )
 })
 
 export const getNotes = cache(async (page: string) => {
