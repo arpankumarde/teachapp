@@ -1,8 +1,15 @@
 import Link from "next/link"
+import {
+  PostColumns,
+  ProductsCard,
+  StickyCards,
+  TagsCard,
+} from "@/components/site/post-sidebar"
 import { PostGrid } from "@/components/site/posts"
 import { CONTAINER } from "@/components/site/shell"
 import { buttonVariants } from "@/components/ui/button"
-import { categoryPath, type PostCategory, type PostSummary } from "@/lib/posts"
+import { getPosts, type PostSummary } from "@/lib/posts"
+import { requireStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 const PAGE_SIZE = 12
@@ -29,57 +36,29 @@ export function pagePath(path: string, page: number) {
   return page === 1 ? path : `${path}?page=${page}`
 }
 
-function CategoryLinks({
-  categories,
-  path,
-  all,
-}: {
-  categories: PostCategory[]
-  path: string
-  all: { href: string; label: string }
-}) {
-  const links = [
-    all,
-    ...categories.map((c) => ({ href: categoryPath(c.slug), label: c.name })),
-  ]
-  return (
-    <nav aria-label="Categories">
-      <ul className="-mx-1 flex gap-2 overflow-x-auto p-1 sm:flex-wrap">
-        {links.map(({ href, label }) => (
-          <li key={href} className="shrink-0 sm:shrink">
-            <Link
-              href={href}
-              aria-current={href === path ? "page" : undefined}
-              className="block rounded-lg border bg-card px-3 py-1.5 text-[0.9375rem] font-semibold outline-none hover:border-primary hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/40 aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
-            >
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
-
-export function PostList({
+export async function PostList({
   path,
   view: { page, pages, posts },
-  categories,
-  all,
 }: {
   path: string
   view: PostPage
-  categories: PostCategory[]
-  // The link before the categories, to the list without one.
-  all: { href: string; label: string }
 }) {
-  const link = buttonVariants({ variant: "outline", size: "lg" })
+  const link = buttonVariants({ variant: "outline" })
+  // Tag pages list posts of every type, so they are counted over all of them.
+  const everyPost = await getPosts((await requireStore()).id)
   return (
-    <div className={cn(CONTAINER, "flex flex-col gap-8 pt-8")}>
-      {categories.length > 0 && (
-        <CategoryLinks categories={categories} path={path} all={all} />
-      )}
-      <PostGrid posts={posts} heading="h2" />
+    <PostColumns
+      className={cn(CONTAINER, "pt-4 sm:pt-6")}
+      sidebar={
+        <>
+          <StickyCards>
+            <ProductsCard text="" count={4} />
+            <TagsCard posts={everyPost} path={path} />
+          </StickyCards>
+        </>
+      }
+    >
+      <PostGrid posts={posts} heading="h2" narrow />
       {pages > 1 && (
         <nav
           aria-label="Pages of posts"
@@ -100,6 +79,6 @@ export function PostList({
           )}
         </nav>
       )}
-    </div>
+    </PostColumns>
   )
 }

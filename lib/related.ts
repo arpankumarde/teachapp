@@ -2,6 +2,7 @@ import { itemsOf, SECTIONS, type Profile } from "./catalog"
 import { BUNDLE_KIND, readDetails } from "./details"
 import {
   effectivePrice,
+  learnersOf,
   listPrice,
   subjectsOf,
   type Item,
@@ -138,4 +139,24 @@ export function similarItems(
     picks.push({ item: c.item, kind: c.kind })
   }
   return picks
+}
+
+// Products to show beside posts: those that share words with the text, such as the name of an exam,
+// then the ones most students have.
+export function productsFor(profile: Profile, text: string, count: number) {
+  // Nearly every title has a year, which says nothing about its subject.
+  const wanted = [...words(text)].filter((w) => !/^\d+$/.test(w))
+  return SECTIONS.flatMap((s) =>
+    itemsOf(profile, s.kind).map((item): Pick => ({ item, kind: s.kind }))
+  )
+    .map((pick) => {
+      const own = words(`${pick.item.title} ${pick.item.examName ?? ""}`)
+      return { pick, shared: wanted.filter((w) => own.has(w)).length }
+    })
+    .sort(
+      (a, b) =>
+        b.shared - a.shared || learnersOf(b.pick.item) - learnersOf(a.pick.item)
+    )
+    .slice(0, count)
+    .map((p) => p.pick)
 }

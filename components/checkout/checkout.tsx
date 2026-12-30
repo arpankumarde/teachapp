@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation"
 import Link from "next/link"
 import { Cover, imageOf } from "@/components/site/product"
 import { SectionIcon } from "@/components/site/section-icon"
@@ -12,7 +11,6 @@ import { getCaller } from "@/lib/caller"
 import { orderItemOf, refOf, sameRef, type Line } from "@/lib/cart"
 import {
   checkoutPath,
-  signInPath,
   writeRefs,
   type CheckoutFrom,
   type Quote,
@@ -34,7 +32,13 @@ export function readCode(raw: string | string[] | undefined) {
   return code && code.length <= 50 ? code : null
 }
 
-async function getQuote(lines: Line[], code: string | null, token: string) {
+// Without a token this is the price for a visitor. What depends on the account, such as
+// items already owned or a code already used, is checked again when they pay.
+async function getQuote(
+  lines: Line[],
+  code: string | null,
+  token: string | null
+) {
   const quote = await api<Quote>("store/quote", {
     method: "POST",
     token,
@@ -48,6 +52,32 @@ async function getQuote(lines: Line[], code: string | null, token: string) {
   })
   if (wrong) throw new Error(`Priced ${wrong.item.slug} on another plan`)
   return quote
+}
+
+async function priceOrder(lines: Line[], code: string | null) {
+  const token = await getToken()
+  if (token) {
+    try {
+      const quote = await getQuote(lines, code, token)
+      return { quote, signedIn: true, refusal: null }
+    } catch (e) {
+      // An ended session shops on as a visitor.
+      if (!(e instanceof ApiError && isAuthError(e.status, e.message))) {
+        console.error("[checkout]", e instanceof Error ? e.message : e)
+        const refusal =
+          e instanceof ApiError && e.status < 500
+            ? e.message
+            : "We could not get the final price. Please try again."
+        return { quote: null, signedIn: true, refusal }
+      }
+    }
+  }
+  // Without a quote the page shows the plain prices until the visitor signs in.
+  const quote = await getQuote(lines, code, null).catch((e) => {
+    console.error("[checkout] visitor", e instanceof Error ? e.message : e)
+    return null
+  })
+  return { quote, signedIn: false, refusal: null }
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -78,23 +108,7 @@ export async function Checkout({
   lines: Line[]
   code: string | null
 }) {
-  const signIn = signInPath(checkoutPath(from, code))
-  const token = await getToken()
-  let quote: Quote | null = null
-  let signedOut = !token
-  let refusal = "We could not get the final price. Please try again."
-  if (token) {
-    try {
-      quote = await getQuote(lines, code, token)
-    } catch (e) {
-      signedOut = e instanceof ApiError && isAuthError(e.status, e.message)
-      if (e instanceof ApiError && e.status < 500) refusal = e.message
-      if (!signedOut)
-        console.error("[checkout]", e instanceof Error ? e.message : e)
-    }
-    if (signedOut) redirect(signIn)
-  }
-
+  const { quote, signedIn, refusal } = await priceOrder(lines, code)
   const { teacherSlug } = await requireStore()
   const rows = await Promise.all(
     lines.map(async (line) => {
@@ -243,21 +257,15 @@ export async function Checkout({
             </dl>
           )}
 
-          {signedOut ? (
-            <div className="flex flex-col gap-3">
-              <Link
-                href={signIn}
-                className={cn(buttonVariants({ size: "lg" }), BIG)}
-              >
-                Sign in to pay
-              </Link>
-              <p className="text-[0.9375rem] text-muted-foreground">
-                {code
-                  ? `We check your code ${code} after you sign in.`
-                  : "You can add a promo code after you sign in."}
-              </p>
-            </div>
-          ) : !quote ? (
+          {!quote && !signedIn && buying.length > 0 && (
+            <p className="text-[0.9375rem] text-muted-foreground">
+              {code
+                ? `We check your code ${code} after you sign in.`
+                : "You can add a promo code after you sign in."}
+            </p>
+          )}
+
+          {refusal ? (
             <div className="flex flex-col gap-3">
               <Alert variant="destructive">
                 <AlertDescription>{refusal}</AlertDescription>
@@ -276,8 +284,9 @@ export async function Checkout({
             <PayButton
               from={from}
               items={writeRefs(buying.map((r) => r.ref))}
-              code={quote.code?.code ?? null}
-              total={quote.total}
+              code={quote?.code?.code ?? null}
+              total={quote?.total ?? null}
+              signedIn={signedIn}
             />
           ) : (
             <p className="text-base text-muted-foreground">

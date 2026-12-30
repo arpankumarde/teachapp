@@ -28,9 +28,12 @@ import { cn } from "@/lib/utils"
 const CODE_LENGTH: Record<OtpMethod, number> = { mobile: 4, email: 6 }
 
 type Props = {
-  next: string
   audience?: "student" | "teacher"
-}
+} & (
+  | { next: string; onSignedIn?: never }
+  // Stays on the page, for a sign-in inside a dialog.
+  | { next?: never; onSignedIn: () => Promise<void> }
+)
 
 function FormError({ message }: { message?: string }) {
   if (!message) return null
@@ -55,6 +58,7 @@ export function LoginForm(props: Props) {
 
 function SignInSteps({
   next,
+  onSignedIn,
   audience = "student",
   onRestart,
 }: Props & { onRestart: () => void }) {
@@ -66,7 +70,16 @@ function SignInSteps({
   const [verified, verifyAction, verifying] = useActionState<
     OtpState,
     FormData
-  >(verifyOtp, { step: "otp", method: "mobile" })
+  >(
+    onSignedIn
+      ? async (state, form) => {
+          const result = await verifyOtp(state, form)
+          if (result.step === "done") await onSignedIn()
+          return result
+        }
+      : verifyOtp,
+    { step: "otp", method: "mobile" }
+  )
   const [otp, setOtp] = useState("")
 
   if (sent.step === "otp") {
@@ -76,7 +89,11 @@ function SignInSteps({
         <FieldGroup>
           <input type="hidden" name="method" value={sent.method} />
           <input type="hidden" name="identifier" value={sent.identifier} />
-          <input type="hidden" name="next" value={next} />
+          {onSignedIn ? (
+            <input type="hidden" name="stay" value="1" />
+          ) : (
+            <input type="hidden" name="next" value={next} />
+          )}
           <input type="hidden" name="audience" value={audience} />
           <input type="hidden" name="otp" value={otp} />
           <Field>
@@ -114,7 +131,7 @@ function SignInSteps({
             className="h-12 text-base"
             disabled={verifying || otp.length !== length}
           >
-            {verifying ? "Checking..." : "Sign in"}
+            {verifying ? "Checking..." : onSignedIn ? "Continue" : "Sign in"}
           </Button>
         </FieldGroup>
       </form>

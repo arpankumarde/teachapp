@@ -1,10 +1,10 @@
-import { Newspaper } from "lucide-react"
 import Link from "next/link"
 import { DEFAULT_POST_LAYOUT, type PostLayout } from "@/lib/appearance"
 import { findPostType } from "@/lib/post-types"
 import { postDate, postPath, type PostSummary } from "@/lib/posts"
 import { getStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { PostCover } from "./post-cover"
 
 type Heading = "h2" | "h3"
 type CardProps = { post: PostSummary; label: string | null; heading: Heading }
@@ -12,43 +12,17 @@ type CardProps = { post: PostSummary; label: string | null; heading: Heading }
 const CARD =
   "group h-full overflow-hidden rounded-2xl bg-card shadow-card transition-shadow outline-none hover:shadow-card-hover focus-visible:ring-3 focus-visible:ring-ring"
 
-function Thumbnail({
-  post,
-  className,
-}: {
-  post: PostSummary
-  className?: string
-}) {
-  const box = cn("aspect-video w-full shrink-0", className)
-  return post.coverUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={post.coverUrl}
-      alt={post.coverAlt}
-      loading="lazy"
-      className={cn(box, "object-cover")}
-    />
-  ) : (
-    <span
-      className={cn(
-        box,
-        "flex items-center justify-center bg-paper-course text-paper-course-ink"
-      )}
-    >
-      <Newspaper className="size-8 sm:size-10" aria-hidden />
-    </span>
-  )
-}
-
 function Meta({ post, label }: Pick<CardProps, "post" | "label">) {
   return (
-    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8125rem] font-medium text-muted-foreground">
+    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-medium text-muted-foreground sm:text-[0.8125rem]">
       {label && (
         <span className="font-semibold wrap-anywhere text-foreground">
           {label}
         </span>
       )}
-      <time dateTime={post.publishedAt}>{postDate(post.publishedAt)}</time>
+      <time dateTime={post.publishedAt}>
+        {postDate(post.publishedAt, "short")}
+      </time>
     </span>
   )
 }
@@ -58,28 +32,26 @@ const EXCERPT = "leading-normal wrap-anywhere text-muted-foreground"
 
 function PostRow({ post, label, heading: Heading }: CardProps) {
   return (
-    <Link href={postPath(post)} className={cn(CARD, "flex items-start")}>
-      <Thumbnail
+    <Link
+      href={postPath(post)}
+      className={cn(CARD, "flex items-center gap-3 p-2.5 sm:gap-4 sm:p-3")}
+    >
+      <PostCover
         post={post}
-        className="m-3 me-0 w-28 rounded-lg sm:m-4 sm:me-0 sm:w-60 sm:rounded-xl"
+        className="w-28 rounded-sm sm:w-44 sm:rounded-lg"
       />
-      <span className="flex min-w-0 flex-1 flex-col gap-1.5 p-3 sm:gap-2 sm:p-4">
+      <span className="flex min-w-0 flex-1 flex-col gap-1 sm:gap-1.5 sm:py-0.5">
         <Meta post={post} label={label} />
         <Heading
           className={cn(
             TITLE,
-            "line-clamp-3 text-base leading-snug font-semibold sm:line-clamp-2 sm:text-xl"
+            "line-clamp-3 text-[0.9375rem] leading-snug font-semibold sm:line-clamp-2 sm:text-[1.0625rem]"
           )}
         >
           {post.title}
         </Heading>
         {post.excerpt && (
-          <span
-            className={cn(
-              EXCERPT,
-              "line-clamp-2 text-[0.9375rem] max-sm:hidden"
-            )}
-          >
+          <span className={cn(EXCERPT, "line-clamp-2 text-sm max-sm:hidden")}>
             {post.excerpt}
           </span>
         )}
@@ -91,12 +63,12 @@ function PostRow({ post, label, heading: Heading }: CardProps) {
 function PostCard({ post, label, heading: Heading }: CardProps) {
   return (
     <Link href={postPath(post)} className={cn(CARD, "flex flex-col")}>
-      <Thumbnail post={post} />
+      <PostCover post={post} />
       <span className="flex flex-1 flex-col gap-2 p-4">
         <Heading
           className={cn(
             TITLE,
-            "line-clamp-3 text-[1.0625rem] leading-snug font-semibold"
+            "line-clamp-3 text-base leading-snug font-semibold"
           )}
         >
           {post.title}
@@ -121,7 +93,7 @@ function PostFeature({
       href={postPath(post)}
       className={cn(CARD, "flex flex-col", wide && "md:flex-row")}
     >
-      <Thumbnail
+      <PostCover
         post={post}
         className={wide ? "md:aspect-auto md:min-h-80 md:w-1/2" : undefined}
       />
@@ -158,30 +130,40 @@ function PostFeature({
 }
 
 const GRIDS: Record<PostLayout, string> = {
-  list: "flex flex-col gap-3 sm:gap-4",
+  list: "flex flex-col gap-3",
   cards: "grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3",
   comfortable: "grid gap-6 md:grid-cols-2 md:gap-8",
 }
 
-// Posts in the layout the teacher chose.
+// Posts in the layout the teacher chose, unless the place only suits one.
 export async function PostGrid({
   posts,
   heading,
+  layout: fixed,
+  narrow = false,
 }: {
   posts: PostSummary[]
   heading: Heading
+  layout?: PostLayout
+  // Next to a sidebar, where three cards do not fit in a row.
+  narrow?: boolean
 }) {
   const store = await getStore()
-  const layout = store?.appearance?.postLayout ?? DEFAULT_POST_LAYOUT
+  const layout = fixed ?? store?.appearance?.postLayout ?? DEFAULT_POST_LAYOUT
   const mixed = new Set(posts.map((p) => p.type)).size > 1
   return (
-    <ul className={GRIDS[layout]}>
+    <ul
+      className={cn(
+        GRIDS[layout],
+        narrow && layout === "cards" && "lg:grid-cols-2"
+      )}
+    >
       {posts.map((post, n) => {
         const type = mixed ? findPostType(post.type, store?.postTypes) : null
         const card = {
           post,
           heading,
-          label: post.categories[0]?.name ?? type?.label ?? null,
+          label: type?.label ?? null,
         }
         // An odd number of large cards would leave a gap, so the newest takes a full row.
         const wide = layout === "comfortable" && n === 0 && posts.length % 2 > 0

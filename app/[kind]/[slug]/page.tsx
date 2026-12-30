@@ -16,11 +16,12 @@ import { AddToCart } from "@/components/add-to-cart"
 import { ClaimButton } from "@/components/claim-button"
 import { JsonLd } from "@/components/site/json-ld"
 import { FreeTexts } from "@/components/site/free-texts"
-import { NotesPreview } from "@/components/site/notes-preview"
+import { NotesFiles } from "@/components/site/notes-files"
 import { PlanPicker } from "@/components/site/plan-picker"
 import { PostPage, postMetadata } from "@/components/site/post-page"
 import { Cover, FactTable, imageOf, Price } from "@/components/site/product"
 import { ProductCard } from "@/components/site/product-card"
+import { TABLES } from "@/components/site/prose"
 import { ReviewsSection } from "@/components/site/reviews"
 import { buttonVariants } from "@/components/ui/button"
 import { SectionBadge, SectionIcon } from "@/components/site/section-icon"
@@ -192,7 +193,10 @@ export default async function ItemPage({
     const test = `/learn/item/${testId}`
     return token ? test : `/login?next=${encodeURIComponent(test)}`
   }
-  const previewPages = details.preview.reduce((n, f) => n + f.pages, 0)
+  const previewPages = (details.contents?.rows ?? []).reduce(
+    (n, r) => n + (r.file?.free ?? 0),
+    0
+  )
   const firstFree = details.contents?.rows.find((r) => r.startId)?.startId
 
   // Bundle contents link through only when the item is also sold in this store.
@@ -564,16 +568,16 @@ export default async function ItemPage({
             </section>
           )}
 
-          {details.preview.length > 0 && (
+          {kind === "notes" && details.contents && (
             <section
               id="preview"
-              aria-labelledby="preview-title"
+              aria-labelledby="contents"
               className="scroll-mt-32 lg:scroll-mt-24"
             >
-              <Heading id="preview-title">Free preview</Heading>
-              <NotesPreview
+              <Heading id="contents">{details.contents.heading}</Heading>
+              <NotesFiles
                 productId={item.id}
-                files={details.preview}
+                rows={details.contents.rows}
                 cta={cta}
               />
             </section>
@@ -586,7 +590,7 @@ export default async function ItemPage({
             </section>
           )}
 
-          {details.contents && (
+          {kind !== "notes" && details.contents && (
             <section aria-labelledby="contents">
               <Heading id="contents">{details.contents.heading}</Heading>
               <ContentList
@@ -608,7 +612,7 @@ export default async function ItemPage({
               </Heading>
               <div
                 dangerouslySetInnerHTML={{ __html: richText(about) }}
-                className={cn("mt-4 max-w-[70ch]", PROSE)}
+                className={cn("mt-4 max-w-[70ch]", PROSE, TABLES)}
               />
             </section>
           )}

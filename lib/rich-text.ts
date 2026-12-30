@@ -16,14 +16,17 @@ const ALLOWED = new Set([
   "blockquote",
 ])
 
-const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g
+// The column widths the editor writes are dropped.
+const TABLE_TAGS = new Set(["table", "thead", "tbody", "tr", "th", "td"])
+
+const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g
 
 function escapeText(text: string) {
   return text.replace(/</g, "&lt;").replace(/>/g, "&gt;")
 }
 
-// Server-safe: keeps only basic text tags with no attributes and escapes
-// everything else, so the result can go straight into dangerouslySetInnerHTML.
+// Server-safe: keeps only basic text tags with no attributes, and tables with the
+// cells' spans, and escapes everything else, so the result can go straight into dangerouslySetInnerHTML.
 export function richText(input: string): string {
   const source = input
     .replace(/<!--[\s\S]*?-->/g, "")
@@ -38,9 +41,10 @@ export function richText(input: string): string {
     out += escapeText(source.slice(last, m.index))
     const name = m[2].toLowerCase()
     if (ALLOWED.has(name)) out += name === "br" ? "<br>" : `<${m[1]}${name}>`
+    else if (TABLE_TAGS.has(name)) out += tableTag(m[1], name, m[3])
     last = m.index + m[0].length
   }
-  return out + escapeText(source.slice(last))
+  return scrollTables(out + escapeText(source.slice(last)))
 }
 
 export function plainText(input: string) {
@@ -49,9 +53,6 @@ export function plainText(input: string) {
     .replace(/\s+/g, " ")
     .trim()
 }
-
-// Kept in posts and events only. The column widths the editor writes are dropped.
-const TABLE_TAGS = new Set(["table", "thead", "tbody", "tr", "th", "td"])
 
 const ARTICLE_TAG =
   /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:"[^"<]*"|'[^'<]*'|[^'"<>])*)>/g
@@ -107,7 +108,7 @@ function articleTag(name: string, attributes: string) {
     : ""
 }
 
-// richText for blog posts and events: also keeps tables, links, and images uploaded through Testkart.
+// richText for blog posts and events: also keeps links and images uploaded through Testkart.
 export function articleHtml(source: string): string {
   let out = ""
   let last = 0
@@ -122,6 +123,58 @@ export function articleHtml(source: string): string {
     last = m.index + m[0].length
   }
   return out + escapeText(source.slice(last))
+}
+
+export type Section = { id: string; text: string }
+
+const MIN_SECTIONS = 3
+
+// Gives the main headings of an articleHtml result an id, for a list of contents. A post with too few
+// of them has no sections.
+export function withSections(html: string): {
+  html: string
+  sections: Section[]
+} {
+  for (const tag of ["h2", "h3"]) {
+    const sections: Section[] = []
+    const marked = html.replace(
+      new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, "g"),
+      (whole, inner: string) => {
+        const text = textStart(inner, Infinity)
+        if (!text) return whole
+        const id = `section-${sections.length + 1}`
+        sections.push({ id, text })
+        return `<${tag} id="${id}">${inner}</${tag}>`
+      }
+    )
+    if (sections.length >= MIN_SECTIONS) return { html: marked, sections }
+  }
+  return { html, sections: [] }
+}
+
+// A shorter name for a section of a post: without the words it starts with in common with the title,
+// so "SSC CGL 2026 Age Limit" is "Age Limit" in a post named "SSC CGL 2026".
+export function sectionLabel(text: string, title: string) {
+  const words = text.split(" ")
+  const known = title.toLowerCase().split(" ")
+  const from = words.findIndex((w, n) => w.toLowerCase() !== known[n])
+  const rest = words.slice(Math.max(from, 0)).join(" ")
+  // What is left has to read as a name of its own.
+  return /^[\p{Lu}\p{Lo}]/u.test(rest) ? rest : text
+}
+
+// Lets a wide table scroll on its own instead of the page.
+export function scrollTables(html: string) {
+  return html
+    .replace(/<table>/g, '<div class="table-scroll"><table>')
+    .replace(/<\/table>/g, "</table></div>")
+}
+
+const WORDS_PER_MINUTE = 200
+
+export function readingMinutes(html: string) {
+  const words = textStart(html, Infinity).split(" ").length
+  return Math.max(1, Math.round(words / WORDS_PER_MINUTE))
 }
 
 // The first words of a text, for summaries. Takes text cut off inside a tag.

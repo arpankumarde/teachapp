@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { shareHref, trackedShareUrl, type SharePlatform } from "@/lib/share"
+import { cn } from "@/lib/utils"
 
 const PLATFORMS: {
   id: SharePlatform
@@ -40,12 +41,15 @@ export function ShareButton({
   // "this course", "these study notes"
   what,
   storeName,
+  compact,
   className,
 }: {
   url: string
   title: string
   what: string
   storeName: string
+  // Only the icon on phones.
+  compact?: boolean
   className?: string
 }) {
   const inputId = useId()
@@ -65,10 +69,16 @@ export function ShareButton({
   return (
     <Dialog onOpenChange={() => setCopy("idle")}>
       <DialogTrigger
-        render={<Button variant="outline" size="lg" className={className} />}
+        render={
+          <Button
+            variant="outline"
+            size="lg"
+            className={cn(compact && "max-sm:size-9 max-sm:px-0", className)}
+          />
+        }
       >
         <Share2 aria-hidden />
-        Share
+        <span className={cn(compact && "max-sm:sr-only")}>Share</span>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

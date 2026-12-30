@@ -23,7 +23,8 @@ export type ClaimState =
 export type OtpMethod = "mobile" | "email"
 
 export type OtpState = {
-  step: "start" | "otp"
+  // "done" only for a form that asked to stay on its page.
+  step: "start" | "otp" | "done"
   method: OtpMethod
   identifier?: string
   error?: string
@@ -118,6 +119,7 @@ export async function verifyOtp(
     }
   }
   await setToken(token, audience)
+  if (form.get("stay")) return { step: "done", method, identifier }
   redirect(
     safeNext(form.get("next"), audience === "teacher" ? "/dashboard" : "/learn")
   )

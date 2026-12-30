@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { DEFAULT_APPEARANCE, isAlwaysShown } from "@/lib/appearance"
-import { categoriesOf, loadPosts, type PostSummary } from "@/lib/posts"
+import { loadPosts, type PostSummary } from "@/lib/posts"
 import { requireStore } from "@/lib/store"
 import { PageHeader } from "./page-header"
 import { pageOf, pagePath, PostList } from "./post-list"
@@ -27,7 +27,7 @@ async function load({ id, matches }: PostListing, searchParams: Search) {
   const appearance = store.appearance ?? DEFAULT_APPEARANCE
   const empty = !posts.length && !page && isAlwaysShown(appearance, id)
   if (!view && !empty) notFound()
-  return { store, posts, view }
+  return { store, view }
 }
 
 export async function postListingMetadata(
@@ -52,22 +52,18 @@ export async function PostListingPage({
   listing: PostListing
   searchParams: Search
 }) {
-  const { store, posts, view } = await load(listing, searchParams)
+  const { store, view } = await load(listing, searchParams)
   const { title, path } = listing
   return (
     <>
       <PageHeader
+        compact
         title={title}
         tone="course"
         lede={`Articles and updates from ${store.name}.`}
       />
       {view ? (
-        <PostList
-          path={path}
-          view={view}
-          categories={categoriesOf(posts)}
-          all={{ href: path, label: "All" }}
-        />
+        <PostList path={path} view={view} />
       ) : (
         <p className={`${CONTAINER} pt-8 text-lg text-muted-foreground`}>
           Nothing here yet. Please check back soon.

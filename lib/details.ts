@@ -15,15 +15,14 @@ export type ContentRow = {
   kind?: Kind
   slug?: string
   folderId?: number | null
+  file?: NotesFile
+  // The section of the notes this row is in, when the section holds several files.
+  section?: string
 }
 
-// A notes file with pages anyone can read before buying. Id 0 is a note's only PDF.
-export type PreviewFile = {
-  id: number
-  title: string
-  pages: number
-  total: number | null
-}
+// A file of study notes. Anyone can read its first `free` pages before buying. Id 0 is a note's
+// only PDF.
+export type NotesFile = { id: number; free: number; total: number | null }
 
 // A text note anyone can read before buying.
 export type FreeText = { id: number; title: string; content: string }
@@ -37,7 +36,6 @@ export type Details = {
   accessMonths: number | null
   contents: { heading: string; rows: ContentRow[]; folders?: Folder[] } | null
   schedule: { label: string; value: string }[]
-  preview: PreviewFile[]
   freeTexts: FreeText[]
   reviews: Review[]
 }
@@ -51,7 +49,6 @@ const EMPTY: Details = {
   accessMonths: null,
   contents: null,
   schedule: [],
-  preview: [],
   freeTexts: [],
   reviews: [],
 }
@@ -170,50 +167,45 @@ function fromNotes(data: Raw): Details {
   const files = rows(product.files)
   const sections = rows(product.sections)
   const texts = rows(product.texts)
-  const bySection = sections
-    .map((s) => {
-      const inside = files.filter((f) => f.sectionId === s.id)
-      const written = texts.filter((t) => t.sectionId === s.id).length
-      const pages = inside.reduce((n, f) => n + (num(f.pageCount) ?? 0), 0)
-      const bytes = inside.reduce((n, f) => n + (num(f.fileSizeBytes) ?? 0), 0)
-      return {
-        title: str(s.title) ?? "Section",
-        meta: [
-          inside.length > 1 ? count(inside.length, "file") : null,
-          pages ? count(pages, "page") : null,
-          bytes ? megabytes(bytes) : null,
-          written ? count(written, "text note") : null,
-        ].filter((m): m is string => !!m),
-      }
-    })
-    .filter((s) => s.meta.length)
+  const fileRow = (f: Raw, title: string | null, written = 0): ContentRow => {
+    const total = num(f.pageCount)
+    const bytes = num(f.fileSizeBytes)
+    return {
+      title: title ?? str(f.title) ?? "File",
+      meta: [
+        total ? count(total, "page") : null,
+        bytes ? megabytes(bytes) : null,
+        written ? count(written, "text note") : null,
+      ].filter((m): m is string => !!m),
+      file: {
+        id: Math.max(0, num(f.id) ?? 0),
+        free: Math.max(0, num(f.previewPages) ?? 0),
+        total,
+      },
+    }
+  }
+  const bySection = sections.flatMap((s): ContentRow[] => {
+    const inside = files.filter((f) => f.sectionId === s.id)
+    const written = texts.filter((t) => t.sectionId === s.id).length
+    const title = str(s.title) ?? "Section"
+    // The section's name says more than the file's, which is often just "File 1".
+    if (inside.length === 1) return [fileRow(inside[0], title, written)]
+    const own = inside.map((f) => ({ ...fileRow(f, null), section: title }))
+    if (!written) return own
+    const note = count(written, "text note")
+    return own.length
+      ? [...own, { title: note, meta: [], section: title }]
+      : [{ title, meta: [note] }]
+  })
   const loose = files
     .filter((f) => !sections.some((s) => s.id === f.sectionId))
-    .map((f) => ({
-      title: str(f.title) ?? "File",
-      meta: [
-        num(f.pageCount) ? count(num(f.pageCount)!, "page") : null,
-        num(f.fileSizeBytes) ? megabytes(num(f.fileSizeBytes)!) : null,
-      ].filter((m): m is string => !!m),
-    }))
+    .map((f) => fileRow(f, null))
   const all = [...bySection, ...loose]
   return {
     ...EMPTY,
     ...shared(product),
     about: str(product.description) ?? str(product.shortDescription),
     contents: all.length ? { heading: "What's inside", rows: all } : null,
-    preview: files.flatMap((f) => {
-      const pages = num(f.previewPages) ?? 0
-      if (pages < 1) return []
-      return [
-        {
-          id: Math.max(0, num(f.id) ?? 0),
-          title: str(f.title) ?? "File",
-          pages,
-          total: num(f.pageCount),
-        },
-      ]
-    }),
   }
 }
 

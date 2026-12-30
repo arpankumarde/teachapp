@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { PageHeader } from "@/components/site/page-header"
 import { pageOf, pagePath, PostList } from "@/components/site/post-list"
-import { allPostsPath, categoriesOf, loadPosts, tagPath } from "@/lib/posts"
+import { loadPosts, tagPath } from "@/lib/posts"
 import { requireStore } from "@/lib/store"
 
 type Props = PageProps<"/posts/tag/[tag]">
@@ -28,8 +28,6 @@ async function load({ params, searchParams }: Props) {
     view,
     tag: tagged[0].tags.find((t) => t.toLowerCase() === wanted) ?? wanted,
     path: tagPath(wanted),
-    categories: categoriesOf(posts),
-    all: { href: allPostsPath(posts), label: "All posts" },
     lede: `Posts tagged ${wanted} from ${store.name}.`,
   }
 }
@@ -46,11 +44,11 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 }
 
 export default async function TagPage(props: Props) {
-  const { tag, view, path, lede, categories, all } = await load(props)
+  const { tag, view, path, lede } = await load(props)
   return (
     <>
-      <PageHeader title={tag} tone="course" lede={lede} />
-      <PostList path={path} view={view} categories={categories} all={all} />
+      <PageHeader compact title={tag} tone="course" lede={lede} />
+      <PostList path={path} view={view} />
     </>
   )
 }

@@ -5,6 +5,7 @@ import { richText } from "@/lib/rich-text"
 import { getStore, requireStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { PageHeader } from "./page-header"
+import { TABLES } from "./prose"
 import { CONTAINER } from "./shell"
 
 const PROSE =
@@ -53,7 +54,7 @@ export async function PolicyPage({
       </PageHeader>
       <div className={cn(CONTAINER, "pt-10")}>
         <div
-          className={PROSE}
+          className={cn(PROSE, TABLES)}
           dangerouslySetInnerHTML={{ __html: richText(page.content) }}
         />
       </div>

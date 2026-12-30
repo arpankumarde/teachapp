@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react"
 import { buyerNeeds, saveBuyerDetails } from "@/app/checkout/actions"
 import { ErrorText, Field, Input, Select } from "@/components/dash"
+import { LoginForm } from "@/components/login-form"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -22,32 +23,82 @@ const STATE_OPTIONS = [
   ...INDIAN_STATES.map((s) => ({ value: s, label: s })),
 ]
 
+type Step = "sign-in" | BuyerNeeds
+
+async function missingDetails() {
+  const missing = await buyerNeeds().catch(() => null)
+  return missing && (missing.name || missing.state) ? missing : null
+}
+
 // Call `ensure` before a paid checkout and render `dialog`. It resolves true at once when
 // the student's name and state are saved, after they add what is missing, or false when
-// they close the dialog.
+// they close the dialog. A signed-out student (`signedIn` false) signs in there first.
 export function useBuyerDetails() {
-  const [needs, setNeeds] = useState<BuyerNeeds | null>(null)
+  const [step, setStep] = useState<Step | null>(null)
   const settle = useRef<((ok: boolean) => void) | null>(null)
 
-  const ensure = useCallback(async () => {
-    const missing = await buyerNeeds().catch(() => null)
-    if (!missing || (!missing.name && !missing.state)) return true
+  const ensure = useCallback(async ({ signedIn = true } = {}) => {
+    const first = signedIn ? await missingDetails() : "sign-in"
+    if (!first) return true
     return new Promise<boolean>((resolve) => {
       settle.current = resolve
-      setNeeds(missing)
+      setStep(first)
     })
   }, [])
 
   const finish = (ok: boolean) => {
     settle.current?.(ok)
     settle.current = null
-    setNeeds(null)
+    setStep(null)
+  }
+
+  const signedIn = async () => {
+    const missing = await missingDetails()
+    // The student may have closed the dialog meanwhile.
+    if (!settle.current) return
+    if (missing) setStep(missing)
+    else finish(true)
   }
 
   return {
     ensure,
-    dialog: needs && <BuyerDetailsDialog needs={needs} onFinish={finish} />,
+    dialog:
+      step === "sign-in" ? (
+        <SignInDialog onSignedIn={signedIn} onClose={() => finish(false)} />
+      ) : (
+        step && <BuyerDetailsDialog needs={step} onFinish={finish} />
+      ),
   }
+}
+
+function SignInDialog({
+  onSignedIn,
+  onClose,
+}: {
+  onSignedIn: () => Promise<void>
+  onClose: () => void
+}) {
+  return (
+    // A stray tap outside must not lose a code that is on its way.
+    <Dialog
+      open
+      disablePointerDismissal
+      onOpenChange={(open) => !open && onClose()}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle className="pe-10 text-xl leading-tight font-bold">
+            Verify your mobile or email
+          </DialogTitle>
+          <DialogDescription className="text-base">
+            We send you a one-time code. If you are new, this creates your
+            account.
+          </DialogDescription>
+        </DialogHeader>
+        <LoginForm onSignedIn={onSignedIn} />
+      </DialogContent>
+    </Dialog>
+  )
 }
 
 function BuyerDetailsDialog({

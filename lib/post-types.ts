@@ -1,13 +1,14 @@
 // The kinds of posts a store can have. Pure, so pages and client components share it.
 //
-// The built-in ones are the same list as in Testkart's helpers/storePosts.tsx; change both together.
+// Teachers add their own types. The old ones below are the same list as in Testkart's
+// helpers/storePosts.tsx, for posts written before that; change both together.
 // The slug is the first part of the address: /<slug> lists the posts and /<slug>/<post> opens one.
 
 export type PostType = { slug: string; label: string }
 
 export const DEFAULT_POST_TYPE = "blog"
 
-const BUILT_IN: PostType[] = [
+const OLD: PostType[] = [
   { slug: "blog", label: "Blog" },
   { slug: "exam-news", label: "Exam news" },
   { slug: "current-affairs", label: "Current affairs" },
@@ -29,8 +30,12 @@ export function ownPostTypes(settings: unknown): PostType[] {
   )
 }
 
+// An old type the teacher renamed is among their own, under the same slug.
 export function postTypes(own: PostType[] = []): PostType[] {
-  return [...BUILT_IN, ...own]
+  return [
+    ...OLD.filter(({ slug }) => !own.some((t) => t.slug === slug)),
+    ...own,
+  ]
 }
 
 export function findPostType(slug: string, own?: PostType[]) {

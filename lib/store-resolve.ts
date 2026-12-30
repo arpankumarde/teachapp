@@ -79,8 +79,9 @@ const memory = (globalForStores.teachappStores ??= new Map())
 // Lookups under way, so visitors arriving together share one.
 const loading = (globalForStores.teachappStoreReads ??= new Map())
 
-function handleKey(handle: string) {
-  return `store:handle:${handle}`
+// Localhost has its own entry: it can resolve differently from the store's real host.
+function handleKey(handle: string, local = false) {
+  return `store:handle:${handle}${local ? ":local" : ""}`
 }
 
 function domainKey(domain: string, www: boolean) {
@@ -101,6 +102,14 @@ function resolverMode() {
   const mode = process.env.STORE_RESOLVER
   if (mode === "stub" || mode === "db") return mode
   return hasDatabase() ? "db" : "stub"
+}
+
+// Development only: localhost shows a store itself, even one with a connected domain.
+function isLocalDev(host: string) {
+  return (
+    process.env.NODE_ENV !== "production" &&
+    /^(127\.0\.0\.1|([^:]+\.)?localhost)(:\d+)?$/.test(host)
+  )
 }
 
 function profileRedirect(slug: string | null, fromHost: string): Resolution {
@@ -273,7 +282,11 @@ async function lookupHandle(handle: string, host: string): Promise<Resolution> {
   }
   if (row.status !== "active" || !row.eligible)
     return profileRedirect(row.slug, host)
-  if (row.connected_domain) return toDomain(row.connected_domain, false)
+  if (row.connected_domain) {
+    return isLocalDev(host)
+      ? liveStore(row)
+      : toDomain(row.connected_domain, false)
+  }
   if (!row.subdomain_enabled) return profileRedirect(row.slug, host)
   return liveStore(row)
 }
@@ -436,7 +449,7 @@ export async function resolveHost(rawHost: string): Promise<Resolution> {
   const host = normaliseHost(rawHost)
   const kind = classifyHost(host)
   if (kind.kind === "store") {
-    return resolveCached(handleKey(kind.handle), () =>
+    return resolveCached(handleKey(kind.handle, isLocalDev(host)), () =>
       resolverMode() === "db"
         ? lookupHandle(kind.handle, host)
         : lookupStub(kind.handle)
@@ -459,7 +472,7 @@ async function forget(keys: string[]) {
 }
 
 export async function forgetHandles(handles: string[]) {
-  await forget(handles.map(handleKey))
+  await forget(handles.flatMap((h) => [handleKey(h), handleKey(h, true)]))
 }
 
 export async function forgetDomains(domains: string[]) {

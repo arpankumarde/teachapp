@@ -21,11 +21,14 @@ export function PayButton({
   items,
   code,
   total,
+  signedIn,
 }: {
   from: CheckoutFrom
   items: string
   code: string | null
-  total: number
+  // Null when the final price is only known after signing in.
+  total: number | null
+  signedIn: boolean
 }) {
   const [state, action, pending] = useActionState<PayState, FormData>(pay, {
     status: "idle",
@@ -83,13 +86,16 @@ export function PayButton({
   const busy = pending || checking || opening
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
-    if (total === 0) return
+    if (total === 0 && signedIn) return
     e.preventDefault()
+    // Read now: signing in redraws this page, and the student agreed to the total they saw.
+    // Testkart refuses the order if it costs this account more.
     const form = new FormData(e.currentTarget)
     setChecking(true)
-    const ready = await details.ensure()
+    const ready = await details.ensure({ signedIn })
     setChecking(false)
-    if (ready) startTransition(() => action(form))
+    // Without a total there was nothing to agree to: the redrawn page now shows it.
+    if (ready && total !== null) startTransition(() => action(form))
   }
 
   return (
@@ -104,7 +110,7 @@ export function PayButton({
         )}
         <input type="hidden" name="items" value={items} />
         <input type="hidden" name="code" value={code ?? ""} />
-        <input type="hidden" name="total" value={total} />
+        <input type="hidden" name="total" value={total ?? ""} />
         <Button
           type="submit"
           size="lg"
@@ -115,9 +121,11 @@ export function PayButton({
             ? "Please wait..."
             : opening
               ? "Opening payment..."
-              : total === 0
-                ? "Get it free"
-                : `Pay ${rupees(total)}`}
+              : total === null
+                ? "Continue to checkout"
+                : total === 0
+                  ? "Get it free"
+                  : `Pay ${rupees(total)}`}
         </Button>
       </form>
       {details.dialog}
