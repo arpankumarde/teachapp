@@ -1,7 +1,9 @@
 import { GraduationCap, Languages, MapPin, Star } from "lucide-react"
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 import type { Slide } from "@/components/site/banners"
 import { EventsPopup } from "@/components/site/events-popup"
+import { FormPopup } from "@/components/site/form-popup"
 import { JsonLd } from "@/components/site/json-ld"
 import { imageOf } from "@/components/site/product"
 import { THEME_PARTS } from "@/components/themes"
@@ -13,11 +15,13 @@ import {
   shelvesOf,
 } from "@/lib/catalog"
 import { getEvents, openInvites } from "@/lib/events"
+import { promotedForm } from "@/lib/forms"
 import { flags } from "@/lib/flags"
 import { getOfferings } from "@/lib/live-server"
 import { getPosts } from "@/lib/posts"
 import { getStoreQuotes, MIN_RATINGS, summaryOf } from "@/lib/reviews"
 import { getToken } from "@/lib/session"
+import { browseDestinations, landingPath } from "@/lib/site-links"
 import { socialLinks } from "@/lib/social-links"
 import { getTheme } from "@/lib/store-theme"
 
@@ -40,6 +44,24 @@ function firstParagraph(text: string) {
 export default async function Home() {
   const profile = await getStoreProfile()
   const { teacher, store } = profile
+
+  if (store.appearance?.nav?.home) {
+    const [posts, events] = await Promise.all([
+      getPosts(store.id),
+      getEvents(store.id),
+    ])
+    const landing = landingPath(
+      browseDestinations({
+        profile,
+        posts,
+        ownTypes: store.postTypes,
+        hasEvents: events.length > 0,
+      }),
+      store.appearance
+    )
+    if (landing) redirect(landing)
+  }
+
   const offerings = flags.oneOnOne ? await getOfferings(teacher.slug) : null
   const live =
     offerings?.enabled && offerings.prices
@@ -134,10 +156,11 @@ export default async function Home() {
     .filter((s) => s !== null)
     .slice(0, 3)
 
-  const [quotes, posts, events] = await Promise.all([
+  const [quotes, posts, events, promoted] = await Promise.all([
     getStoreQuotes(profile.tests, teacher.slug),
     getPosts(store.id),
     getEvents(store.id),
+    promotedForm(store.teacherId),
   ])
 
   // Only the empty store's home has a Follow button.
@@ -203,7 +226,12 @@ export default async function Home() {
       />
 
       <ThemeHome {...data} />
-      <EventsPopup events={openInvites(events)} />
+      {/* The corner holds one card: a promoted form takes it, and events stay on the headline. */}
+      {promoted ? (
+        <FormPopup form={promoted} />
+      ) : (
+        <EventsPopup events={openInvites(events)} />
+      )}
     </>
   )
 }

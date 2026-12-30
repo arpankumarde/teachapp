@@ -1,4 +1,5 @@
 import { api } from "./api"
+import { appearanceOf, type Appearance } from "./appearance"
 import { db, hasDatabase } from "./db"
 import {
   classifyHost,
@@ -6,6 +7,7 @@ import {
   storeHost,
   TESTKART_WEB_URL,
 } from "./hosts"
+import { ownPostTypes, type PostType } from "./post-types"
 import { cacheDel, cacheGet, cacheSet } from "./redis"
 import { themeOf, type Theme } from "./theme"
 import { trackingOf, type Tracking } from "./tracking"
@@ -48,6 +50,9 @@ export type Store = {
   // Missing on entries cached by an older release.
   tracking?: Tracking
   theme?: Theme | null
+  appearance?: Appearance
+  // Types the teacher added to the built-in ones.
+  postTypes?: PostType[]
 }
 
 export type Resolution =
@@ -68,8 +73,11 @@ const MEMORY_MAX = 5_000
 // the proxy, and forgetHandles must clear the copy the pages read.
 const globalForStores = globalThis as unknown as {
   teachappStores?: Map<string, Cached>
+  teachappStoreReads?: Map<string, Promise<Resolution>>
 }
 const memory = (globalForStores.teachappStores ??= new Map())
+// Lookups under way, so visitors arriving together share one.
+const loading = (globalForStores.teachappStoreReads ??= new Map())
 
 function handleKey(handle: string) {
   return `store:handle:${handle}`
@@ -302,6 +310,8 @@ function liveStore(row: Row): Resolution {
       banners: bannersOf(row.branding),
       tracking: trackingOf(row.settings),
       theme: themeOf(row.branding),
+      appearance: appearanceOf(row.branding),
+      postTypes: ownPostTypes(row.settings),
     },
   }
 }
@@ -387,22 +397,39 @@ async function resolveCached(
     return shared.value
   }
 
-  try {
-    const value = await load()
-    remember(key, { at: now, value })
-    await cacheSet(
-      key,
-      { at: now, value },
-      value.state === "missing" ? FRESH_MS.miss / 1000 : STALE_SECONDS
-    )
-    return value
-  } catch (e) {
-    console.error("[store] lookup failed", key, e instanceof Error ? e.message : e)
-    const stale = [mem, shared].find(
-      (c): c is Cached => !!c && now - c.at < STALE_SECONDS * 1000
-    )
-    return stale?.value ?? { state: "down" }
+  const running = loading.get(key)
+  if (running) return running
+
+  async function read(): Promise<Resolution> {
+    try {
+      const value = await load()
+      // Forgotten while it was being read: this copy may already be old.
+      if (loading.get(key) === promise) {
+        remember(key, { at: now, value })
+        await cacheSet(
+          key,
+          { at: now, value },
+          value.state === "missing" ? FRESH_MS.miss / 1000 : STALE_SECONDS
+        )
+      }
+      return value
+    } catch (e) {
+      console.error(
+        "[store] lookup failed",
+        key,
+        e instanceof Error ? e.message : e
+      )
+      const stale = [mem, shared].find(
+        (c): c is Cached => !!c && now - c.at < STALE_SECONDS * 1000
+      )
+      return stale?.value ?? { state: "down" }
+    }
   }
+  const promise: Promise<Resolution> = read().finally(() => {
+    if (loading.get(key) === promise) loading.delete(key)
+  })
+  loading.set(key, promise)
+  return promise
 }
 
 export async function resolveHost(rawHost: string): Promise<Resolution> {
@@ -424,7 +451,10 @@ export async function resolveHost(rawHost: string): Promise<Resolution> {
 }
 
 async function forget(keys: string[]) {
-  for (const k of keys) memory.delete(k)
+  for (const k of keys) {
+    memory.delete(k)
+    loading.delete(k)
+  }
   await cacheDel(...keys)
 }
 

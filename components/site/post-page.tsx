@@ -1,19 +1,22 @@
 import { ArrowLeft } from "lucide-react"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { notFound } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import { JsonLd } from "@/components/site/json-ld"
 import { PageHeader } from "@/components/site/page-header"
 import { PostGrid } from "@/components/site/posts"
 import { PROSE } from "@/components/site/prose"
 import { ShareButton } from "@/components/site/share-button"
 import { CONTAINER } from "@/components/site/shell"
+import { DEFAULT_POST_TYPE, type PostType } from "@/lib/post-types"
 import {
+  allPostsPath,
   categoryPath,
   getPost,
   getPosts,
   postDate,
   postPath,
+  tagPath,
   type PostSummary,
 } from "@/lib/posts"
 import { articleHtml } from "@/lib/rich-text"
@@ -22,53 +25,66 @@ import { cn } from "@/lib/utils"
 
 const MORE_POSTS = 3
 
-// Newest first, those that share a category before the rest.
+// Newest first: those that share a category, then those of the same type, then the rest.
 function morePosts(post: PostSummary, posts: PostSummary[]) {
   const slugs = new Set(post.categories.map((c) => c.slug))
   const others = posts.filter((p) => p.slug !== post.slug)
   const related = others.filter((p) =>
     p.categories.some((c) => slugs.has(c.slug))
   )
-  return [...new Set([...related, ...others])].slice(0, MORE_POSTS)
+  const alike = others.filter((p) => p.type === post.type)
+  return [...new Set([...related, ...alike, ...others])].slice(0, MORE_POSTS)
 }
 
-async function load(params: PageProps<"/blog/[slug]">["params"]) {
+type Props = { type: PostType; slug: string }
+
+async function load({ type, slug }: Props) {
   const store = await requireStore()
-  const post = await getPost(store.id, (await params).slug)
+  const post = await getPost(store.id, slug)
   if (!post) notFound()
+  // An address is only ever used by one post of a store, so this is the post under its former type.
+  if (post.type !== type.slug) permanentRedirect(postPath(post))
   return { store, post }
 }
 
-export async function generateMetadata({
-  params,
-}: PageProps<"/blog/[slug]">): Promise<Metadata> {
-  const { store, post } = await load(params)
-  const description = post.excerpt || undefined
+export async function postMetadata(props: Props): Promise<Metadata> {
+  const { store, post } = await load(props)
+  const title = post.seoTitle || post.title
+  const description = post.seoDescription || post.excerpt || undefined
   const image = post.coverUrl ?? store.avatarUrl
   return {
-    title: post.title,
+    title,
     description,
+    keywords: post.tags.length ? post.tags : undefined,
     authors: [{ name: store.name }],
-    alternates: { canonical: postPath(post.slug) },
+    alternates: { canonical: postPath(post) },
     openGraph: {
       type: "article",
       siteName: store.name,
       locale: "en_IN",
-      url: postPath(post.slug),
-      title: post.title,
+      url: postPath(post),
+      title,
       description,
       publishedTime: post.publishedAt,
       modifiedTime: post.updatedAt,
-      images: image ? [{ url: image }] : undefined,
+      images: image
+        ? [
+            {
+              url: image,
+              alt: (post.coverUrl && post.coverAlt) || undefined,
+            },
+          ]
+        : undefined,
     },
     twitter: { card: post.coverUrl ? "summary_large_image" : "summary" },
   }
 }
 
-export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
-  const { store, post } = await load(params)
-  const url = `${store.origin}${postPath(post.slug)}`
-  const more = morePosts(post, await getPosts(store.id))
+export async function PostPage(props: Props) {
+  const { store, post } = await load(props)
+  const url = `${store.origin}${postPath(post)}`
+  const posts = await getPosts(store.id)
+  const more = morePosts(post, posts)
   const academy = {
     "@type": "EducationalOrganization",
     name: store.name,
@@ -81,7 +97,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
       <JsonLd
         data={{
           "@context": "https://schema.org",
-          "@type": "BlogPosting",
+          "@type": post.type === DEFAULT_POST_TYPE ? "BlogPosting" : "Article",
           headline: post.title,
           description: post.excerpt || undefined,
           image: post.coverUrl ?? undefined,
@@ -90,6 +106,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
           articleSection: post.categories.length
             ? post.categories.map((c) => c.name)
             : undefined,
+          keywords: post.tags.length ? post.tags : undefined,
           mainEntityOfPage: url,
           author: academy,
           publisher: academy,
@@ -123,7 +140,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={post.coverUrl}
-              alt=""
+              alt={post.coverAlt}
               className="mb-8 h-auto w-full rounded-2xl"
             />
           )}
@@ -131,9 +148,24 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
             className={PROSE}
             dangerouslySetInnerHTML={{ __html: articleHtml(post.content) }}
           />
+          {post.tags.length > 0 && (
+            <ul aria-label="Tags" className="mt-8 flex flex-wrap gap-2">
+              {post.tags.map((tag) => (
+                <li key={tag} className="min-w-0">
+                  <Link
+                    href={tagPath(tag)}
+                    rel="nofollow"
+                    className="inline-block rounded-md border bg-card px-2.5 py-1 text-sm font-medium wrap-anywhere outline-none hover:border-primary hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/40"
+                  >
+                    {tag}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
           <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t pt-6">
             <Link
-              href="/blog"
+              href={posts.length ? allPostsPath(posts) : `/${post.type}`}
               className="inline-flex items-center gap-2 rounded-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
             >
               <ArrowLeft className="size-4" aria-hidden />
@@ -157,7 +189,7 @@ export default async function PostPage({ params }: PageProps<"/blog/[slug]">) {
             id="more-posts"
             className="text-2xl font-bold tracking-[-0.01em] sm:text-[1.75rem]"
           >
-            More from the blog
+            More to read
           </h2>
           <PostGrid posts={more} heading="h3" />
         </section>

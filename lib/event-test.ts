@@ -62,7 +62,7 @@ export type EventTest = {
 
 // When it cannot be read the student sees the form, and registering again changes nothing.
 export async function loadRegistration(
-  eventId: number,
+  eventId: string,
   token: string | null
 ): Promise<Registration> {
   const caller = await getCaller()

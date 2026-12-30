@@ -2,14 +2,14 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import type { NavItem } from "@/components/site/shell"
+import type { SiteLink } from "@/lib/appearance"
 import { cn } from "@/lib/utils"
 
 export function PlayfulNav({
   items,
   className,
 }: {
-  items: NavItem[]
+  items: SiteLink[]
   className?: string
 }) {
   const pathname = usePathname()
@@ -27,7 +27,7 @@ export function PlayfulNav({
           pathname === item.href || pathname.startsWith(`${item.href}/`)
         return (
           <Link
-            key={item.href}
+            key={item.id}
             href={item.href}
             aria-current={current ? "page" : undefined}
             className={cn(

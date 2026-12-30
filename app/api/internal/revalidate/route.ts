@@ -10,7 +10,20 @@ import { readSignedCall } from "@/lib/signed-call"
 import { forgetDomains, forgetHandles } from "@/lib/store-resolve"
 
 // Called by Testkart after a store or its catalogue changes, signed (lib/signed-call.ts).
-// Body: { handles?: string[], domains?: string[], teacherSlug?: string, storeId?: number }.
+// Body: { handles?: string[], domains?: string[], teacherSlug?: string, storeId?: number,
+// parts?: ("posts" | "pages" | "events" | "redirects")[] }. Only what is named is forgotten: handles
+// and domains hold the store's own settings, its layout, menu and footer included, and parts narrows
+// storeId to the content that changed. Without parts all of that store's content is forgotten.
+
+const FORGET = {
+  events: forgetEvents,
+  pages: forgetPages,
+  posts: forgetPosts,
+  redirects: forgetRedirects,
+}
+
+type Part = keyof typeof FORGET
+const PARTS = Object.keys(FORGET) as Part[]
 
 export async function POST(request: Request) {
   const call = await readSignedCall(request)
@@ -33,12 +46,11 @@ export async function POST(request: Request) {
 
   if (Number.isInteger(input.storeId) && (input.storeId as number) > 0) {
     const storeId = input.storeId as number
-    await Promise.all([
-      forgetEvents(storeId),
-      forgetPages(storeId),
-      forgetPosts(storeId),
-      forgetRedirects(storeId),
-    ])
+    const { parts } = input
+    const named = Array.isArray(parts)
+      ? PARTS.filter((part) => parts.includes(part))
+      : PARTS
+    await Promise.all(named.map((part) => FORGET[part](storeId)))
   }
 
   if (typeof input.teacherSlug === "string" && input.teacherSlug) {

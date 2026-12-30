@@ -12,6 +12,7 @@ import { CONTAINER } from "@/components/site/shell"
 import type { Tone } from "@/components/site/tone"
 import { Avatar, AvatarImage } from "@/components/ui/avatar"
 import { buttonVariants } from "@/components/ui/button"
+import { allPostsPath } from "@/lib/posts"
 import {
   freeSampleOf,
   KIND_NOUN,
@@ -23,7 +24,7 @@ import {
   type Shelf,
 } from "@/lib/product"
 import { cn } from "@/lib/utils"
-import type { HomeData } from "../home-data"
+import { postsHeading, type HomeData } from "../home-data"
 import { Blobs, KindArt, Squiggle } from "./art"
 import { Facts, PlayfulCover, PlayfulPrice, Popularity } from "./product-card"
 import { Rail } from "./rail"
@@ -479,11 +480,11 @@ export function PlayfulHome({
               id="blog"
               more={
                 posts.length > LATEST_POSTS
-                  ? { href: "/blog", label: `View all ${posts.length}` }
+                  ? { href: allPostsPath(posts), label: `View all ${posts.length}` }
                   : null
               }
             >
-              From the blog
+              {postsHeading(posts)}
             </Heading>
             <PostGrid posts={posts.slice(0, LATEST_POSTS)} heading="h3" />
           </section>

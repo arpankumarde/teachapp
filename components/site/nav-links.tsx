@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import type { SiteLink } from "@/lib/appearance"
 import { cn } from "@/lib/utils"
 
 export function NavLinks({
@@ -9,7 +10,7 @@ export function NavLinks({
   className,
   ...props
 }: {
-  items: { href: string; label: string }[]
+  items: SiteLink[]
   className?: string
   "aria-label": string
 }) {
@@ -22,7 +23,7 @@ export function NavLinks({
           pathname === item.href || pathname.startsWith(`${item.href}/`)
         return (
           <Link
-            key={item.href}
+            key={item.id}
             href={item.href}
             aria-current={current ? "page" : undefined}
             className={cn(

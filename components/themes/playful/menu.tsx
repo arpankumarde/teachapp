@@ -1,8 +1,11 @@
 "use client"
 
 import {
+  CalendarDays,
+  House,
   Info,
   LayoutDashboard,
+  Link2,
   LogIn,
   LogOut,
   Mail,
@@ -16,7 +19,6 @@ import { usePathname } from "next/navigation"
 import { useState } from "react"
 import { logout } from "@/app/actions"
 import { SectionIcon } from "@/components/site/section-icon"
-import type { NavItem } from "@/components/site/shell"
 import type { Tone } from "@/components/site/tone"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
@@ -25,17 +27,30 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import type { SiteLink } from "@/lib/appearance"
 import { cn } from "@/lib/utils"
 import { PALETTE } from "./tones"
 
-// The paper colour and icon of each store page. Any other page gets a plain icon.
+// The paper colour and icon of each product page, by the id of its link. Other links get a plain icon.
 const SECTION_OF: Record<string, Tone> = {
-  "/courses": "course",
-  "/test-series": "test",
-  "/live-tests": "live",
-  "/study-notes": "notes",
-  "/bundles": "bundle",
-  "/free": "free",
+  courses: "course",
+  "test-series": "test",
+  "live-tests": "live",
+  "study-notes": "notes",
+  bundles: "bundle",
+  free: "free",
+}
+
+const ICON_OF: Record<string, LucideIcon> = {
+  search: Search,
+  events: CalendarDays,
+  home: House,
+  about: Info,
+  contact: Mail,
+}
+
+function iconOf(id: string): LucideIcon {
+  return ICON_OF[id] ?? (id.startsWith("link:") ? Link2 : Newspaper)
 }
 
 function isCurrent(pathname: string, href: string) {
@@ -45,11 +60,13 @@ function isCurrent(pathname: string, href: string) {
 // The store's links on phones and tablets, behind a button in the header.
 export function PlayfulMenu({
   items,
+  info,
   signedIn,
   showSearch,
   className,
 }: {
-  items: NavItem[]
+  items: SiteLink[]
+  info: SiteLink[]
   signedIn: boolean
   showSearch: boolean
   className?: string
@@ -59,18 +76,19 @@ export function PlayfulMenu({
   const [openOn, setOpenOn] = useState<string | null>(null)
   const close = () => setOpenOn(null)
 
-  const more: (NavItem & { icon: LucideIcon })[] = [
+  const more: SiteLink[] = [
     ...(showSearch
-      ? [{ href: "/shop", label: "Search the store", icon: Search }]
+      ? [{ id: "search", href: "/shop", label: "Search the store" }]
       : []),
-    { href: "/about", label: "About", icon: Info },
-    { href: "/contact", label: "Contact", icon: Mail },
+    ...info,
   ]
 
-  const row = (item: NavItem, icon: React.ReactNode, tone?: Tone) => {
+  const row = (item: SiteLink) => {
     const current = isCurrent(pathname, item.href)
+    const tone = SECTION_OF[item.id]
+    const Icon = iconOf(item.id)
     return (
-      <li key={item.href} className={PALETTE[tone ?? "test"]}>
+      <li key={item.id} className={PALETTE[tone ?? "test"]}>
         <Link
           href={item.href}
           onClick={close}
@@ -90,7 +108,11 @@ export function PlayfulMenu({
                   : "bg-muted text-muted-foreground"
             )}
           >
-            {icon}
+            {tone ? (
+              <SectionIcon kind={tone} />
+            ) : (
+              <Icon className="size-5" aria-hidden />
+            )}
           </span>
           {item.label}
         </Link>
@@ -126,31 +148,18 @@ export function PlayfulMenu({
           className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3"
         >
           {items.length > 0 && (
-            <ul className="flex flex-col gap-1">
-              {items.map((item) => {
-                const tone = SECTION_OF[item.href]
-                return row(
-                  item,
-                  tone ? (
-                    <SectionIcon kind={tone} />
-                  ) : (
-                    <Newspaper className="size-5" aria-hidden />
-                  ),
-                  tone
-                )
-              })}
+            <ul className="flex flex-col gap-1">{items.map(row)}</ul>
+          )}
+          {more.length > 0 && (
+            <ul
+              className={cn(
+                "flex flex-col gap-1",
+                items.length > 0 && "border-t pt-3"
+              )}
+            >
+              {more.map(row)}
             </ul>
           )}
-          <ul
-            className={cn(
-              "flex flex-col gap-1",
-              items.length > 0 && "border-t pt-3"
-            )}
-          >
-            {more.map(({ icon: Icon, ...item }) =>
-              row(item, <Icon className="size-5" aria-hidden />)
-            )}
-          </ul>
         </nav>
         <div className="flex shrink-0 flex-col gap-2 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <Link

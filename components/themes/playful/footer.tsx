@@ -3,7 +3,6 @@ import Link from "next/link"
 import {
   BrandMark,
   currentYear,
-  footerColumns,
   SOCIAL_ICONS,
   type SiteFooterProps,
 } from "@/components/site/shell"
@@ -17,13 +16,11 @@ const LINK =
 
 export function PlayfulFooter({
   brand,
-  browse,
-  policies,
+  columns,
   socials,
   host,
-  signedIn,
+  hasShop,
 }: SiteFooterProps) {
-  const columns = footerColumns({ browse, policies, signedIn })
   return (
     <footer className="px-2 py-2 sm:px-4 sm:py-4">
       <div className="mx-auto max-w-7xl rounded-3xl bg-[#222429] px-5 py-6 text-white sm:rounded-[2rem] sm:px-10 sm:py-11">
@@ -32,7 +29,7 @@ export function PlayfulFooter({
             "grid gap-x-10 gap-y-7 pb-7 sm:gap-y-10 sm:pb-11",
             columns.length === 3
               ? "lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.85fr)] xl:gap-x-20"
-              : "lg:grid-cols-2"
+              : columns.length > 0 && "lg:grid-cols-2"
           )}
         >
           <div className="flex flex-col items-start gap-5 sm:gap-6">
@@ -47,7 +44,7 @@ export function PlayfulFooter({
                 </p>
               )}
             </div>
-            {browse.length > 0 && (
+            {hasShop && (
               <Link
                 href="/shop"
                 className={cn(
@@ -84,13 +81,13 @@ export function PlayfulFooter({
 
           <div
             className={cn(
-              "grid grid-cols-2 gap-x-6 gap-y-7 border-footer-line max-lg:border-t max-lg:pt-7 sm:gap-y-9 sm:max-lg:pt-9",
+              "grid grid-cols-2 gap-x-6 gap-y-7 border-footer-line empty:hidden max-lg:border-t max-lg:pt-7 sm:gap-y-9 sm:max-lg:pt-9",
               columns.length === 3 && "sm:grid-cols-3"
             )}
           >
             {columns.map((c, n) => (
               <nav
-                key={c.title}
+                key={c.id}
                 aria-label={c.title}
                 className={cn(
                   "text-sm text-footer-muted sm:text-[0.9375rem]",
@@ -106,7 +103,7 @@ export function PlayfulFooter({
                   )}
                 >
                   {c.links.map((l) => (
-                    <li key={l.href}>
+                    <li key={l.id}>
                       <Link href={l.href} className={LINK}>
                         {l.label}
                       </Link>

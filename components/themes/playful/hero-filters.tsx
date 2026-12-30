@@ -54,13 +54,13 @@ export function HeroSelect({ name, all, options }: HeroFilter) {
         alignItemWithTrigger={false}
         align="start"
         sideOffset={8}
-        className="max-h-[min(16rem,var(--available-height))] min-w-56 [scrollbar-width:none] rounded-2xl border p-1.5 ring-0 [&::-webkit-scrollbar]:hidden"
+        className="max-h-[min(16rem,var(--available-height))] w-max min-w-[max(14rem,var(--anchor-width))] max-w-(--available-width) [scrollbar-width:none] rounded-2xl border p-1.5 ring-0 [&::-webkit-scrollbar]:hidden"
       >
         {items.map((item) => (
           <SelectItem
             key={item.value}
             value={item.value}
-            className="min-h-10 cursor-pointer rounded-xl data-highlighted:bg-secondary data-highlighted:text-foreground data-selected:bg-accent data-selected:text-accent-foreground"
+            className="min-h-10 cursor-pointer rounded-xl data-highlighted:bg-secondary data-highlighted:text-foreground data-selected:bg-accent data-selected:text-accent-foreground [&>div]:min-w-0 [&>div]:shrink [&>div]:whitespace-normal"
           >
             {item.label}
           </SelectItem>

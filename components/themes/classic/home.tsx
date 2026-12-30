@@ -11,9 +11,10 @@ import { ReviewCard } from "@/components/site/reviews"
 import { SectionBadge } from "@/components/site/section-icon"
 import { CONTAINER } from "@/components/site/shell"
 import { TONES } from "@/components/site/tone"
+import { allPostsPath } from "@/lib/posts"
 import { rupees } from "@/lib/product"
 import { cn } from "@/lib/utils"
-import type { HomeData } from "../home-data"
+import { postsHeading, type HomeData } from "../home-data"
 
 const PREVIEW = 8
 const FREE_PICKS = 4
@@ -275,11 +276,11 @@ export function ClassicHome({
               id="blog"
               className="text-2xl font-bold tracking-[-0.01em] sm:text-[1.75rem]"
             >
-              From the blog
+              {postsHeading(posts)}
             </h2>
             {posts.length > LATEST_POSTS && (
               <Link
-                href="/blog"
+                href={allPostsPath(posts)}
                 className="ms-auto rounded-sm text-base font-semibold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/40"
               >
                 See all {posts.length}

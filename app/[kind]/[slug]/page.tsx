@@ -18,6 +18,7 @@ import { JsonLd } from "@/components/site/json-ld"
 import { FreeTexts } from "@/components/site/free-texts"
 import { NotesPreview } from "@/components/site/notes-preview"
 import { PlanPicker } from "@/components/site/plan-picker"
+import { PostPage, postMetadata } from "@/components/site/post-page"
 import { Cover, FactTable, imageOf, Price } from "@/components/site/product"
 import { ProductCard } from "@/components/site/product-card"
 import { ReviewsSection } from "@/components/site/reviews"
@@ -58,15 +59,28 @@ import {
   planPrice,
   readPlanId,
 } from "@/lib/plans"
+import { findPostType } from "@/lib/post-types"
 import { bundlesWith, similarItems, type BundleOffer } from "@/lib/related"
 import { isReviewKind } from "@/lib/review-input"
 import { plainText, richText } from "@/lib/rich-text"
 import { getToken } from "@/lib/session"
+import { requireStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
 const FIRST_ROWS = 8
 
-async function load(params: PageProps<"/[kind]/[slug]">["params"]) {
+type Params = PageProps<"/[kind]/[slug]">["params"]
+
+// The segment holds the kind of a product, such as /test/<slug>, or the type of a post, such as
+// /blog/<slug>.
+async function postRef(params: Params) {
+  const { kind, slug } = await params
+  if (KINDS.includes(kind as Kind)) return null
+  const type = findPostType(kind, (await requireStore()).postTypes)
+  return type && { type, slug }
+}
+
+async function load(params: Params) {
   const { kind, slug } = await params
   if (!KINDS.includes(kind as Kind)) notFound()
   const { profile, item } = await getStoreItem(
@@ -79,6 +93,8 @@ async function load(params: PageProps<"/[kind]/[slug]">["params"]) {
 export async function generateMetadata({
   params,
 }: PageProps<"/[kind]/[slug]">): Promise<Metadata> {
+  const post = await postRef(params)
+  if (post) return postMetadata(post)
   const { kind, item } = await load(params)
   const description =
     plainText(descriptionOf(item) ?? "").slice(0, 160) || undefined
@@ -110,6 +126,9 @@ export default async function ItemPage({
   params,
   searchParams,
 }: PageProps<"/[kind]/[slug]">) {
+  const post = await postRef(params)
+  if (post) return <PostPage {...post} />
+
   const { kind, item, profile } = await load(params)
   const { store } = profile
   const token = await getToken()

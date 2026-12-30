@@ -12,6 +12,7 @@ import {
 import { logout } from "@/app/actions"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button, buttonVariants } from "@/components/ui/button"
+import type { FooterColumn, SiteLink } from "@/lib/appearance"
 import type { SocialNetwork } from "@/lib/catalog"
 import { poweredByUrl } from "@/lib/hosts"
 import type { SocialLink } from "@/lib/social-links"
@@ -25,8 +26,6 @@ export type Brand = {
   avatarUrl: string | null
   tagline: string | null
 }
-
-export type NavItem = { href: string; label: string }
 
 export function BrandMark({
   brand,
@@ -69,7 +68,7 @@ export function SiteHeader({
         <BrandMark brand={brand} />
         <NavLinks
           items={nav}
-          className="hidden flex-1 self-stretch lg:flex"
+          className="hidden min-w-0 flex-1 [scrollbar-width:none] self-stretch overflow-x-auto lg:flex"
           aria-label="Store"
         />
         <div className="ms-auto flex shrink-0 items-center gap-1">
@@ -134,13 +133,13 @@ export function SiteHeader({
   )
 }
 
-function FooterColumn({ title, links }: { title: string; links: NavItem[] }) {
+function FooterLinks({ title, links }: FooterColumn) {
   return (
     <nav aria-label={title} className="flex flex-col gap-2.5 text-[0.9375rem]">
       <h2 className="font-semibold">{title}</h2>
       {links.map((l) => (
         <Link
-          key={l.href}
+          key={l.id}
           href={l.href}
           className="w-fit rounded-sm text-footer-muted outline-none hover:text-background hover:underline focus-visible:ring-3 focus-visible:ring-footer-muted"
         >
@@ -188,14 +187,11 @@ function FooterSocials({ links }: { links: SocialLink[] }) {
   )
 }
 
-const STORE_LINKS: NavItem[] = [
-  { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
-]
-
 export type SiteHeaderProps = {
   brand: Brand
-  nav: NavItem[]
+  nav: SiteLink[]
+  // Pages with a place of their own in a menu that opens, until the teacher arranges the menu.
+  info: SiteLink[]
   signedIn: boolean
   showCart: boolean
   cartCount: number
@@ -203,29 +199,11 @@ export type SiteHeaderProps = {
 
 export type SiteFooterProps = {
   brand: Brand
-  browse: NavItem[]
-  policies: NavItem[]
+  columns: FooterColumn[]
   socials: SocialLink[]
   host: string
-  signedIn: boolean
-}
-
-// Three columns for every store with products, so the footer always fills its width.
-export function footerColumns({
-  browse,
-  policies,
-  signedIn,
-}: Pick<SiteFooterProps, "browse" | "policies" | "signedIn">) {
-  const account: NavItem[] = [
-    { href: "/learn", label: "My dashboard" },
-    { href: "/learn/orders", label: "Orders and receipts" },
-    ...(signedIn ? [] : [{ href: "/login", label: "Sign in" }]),
-  ]
-  return [
-    { title: "Browse", links: browse },
-    { title: "Your account", links: account },
-    { title: "Information", links: [...STORE_LINKS, ...policies] },
-  ].filter((c) => c.links.length > 0)
+  // Whether there is anything for /shop to list.
+  hasShop: boolean
 }
 
 export function currentYear() {
@@ -235,15 +213,15 @@ export function currentYear() {
   })
 }
 
-export function SiteFooter({
-  brand,
-  browse,
-  policies,
-  socials,
-  host,
-  signedIn,
-}: SiteFooterProps) {
-  const columns = footerColumns({ browse, policies, signedIn })
+// The brand first, then the teacher's columns, so the footer always fills its width.
+const FOOTER_GRIDS = [
+  "",
+  "lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]",
+  "lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]",
+  "lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]",
+]
+
+export function SiteFooter({ brand, columns, socials, host }: SiteFooterProps) {
   const year = currentYear()
 
   return (
@@ -252,9 +230,7 @@ export function SiteFooter({
         className={cn(
           CONTAINER,
           "grid grid-cols-2 gap-x-6 gap-y-9 py-10 sm:py-12",
-          columns.length === 3
-            ? "lg:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]"
-            : "lg:grid-cols-[minmax(0,2fr)_repeat(2,minmax(0,1fr))]"
+          FOOTER_GRIDS[columns.length]
         )}
       >
         <div className="col-span-2 flex max-w-sm flex-col gap-3 lg:col-span-1">
@@ -270,7 +246,7 @@ export function SiteFooter({
           <FooterSocials links={socials} />
         </div>
         {columns.map((c) => (
-          <FooterColumn key={c.title} title={c.title} links={c.links} />
+          <FooterLinks key={c.id} {...c} />
         ))}
       </div>
       <div className="border-t border-footer-line">

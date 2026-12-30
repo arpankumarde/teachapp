@@ -93,10 +93,10 @@ export async function loadReceipt(id: string, receipt: string, token: string) {
 export async function eventOfForm(
   storeId: number,
   formId: string
-): Promise<{ id: number; slug: string } | null> {
+): Promise<{ id: string; slug: string } | null> {
   if (!hasDatabase()) return null
   try {
-    const { rows } = await db().query<{ id: number; slug: string }>(
+    const { rows } = await db().query<{ id: string; slug: string }>(
       `select e.id, e.slug
        from teach_forms f join store_events e on e.id = f.event_id
        where f.id = $1 and e.store_id = $2 and e.published`,
@@ -105,6 +105,50 @@ export async function eventOfForm(
     return rows[0] ?? null
   } catch (e) {
     console.error("[forms]", e instanceof Error ? e.message : e)
+    return null
+  }
+}
+
+export type PromotedForm = {
+  id: string
+  title: string
+  description: string
+  coverUrl: string | null
+  // Zero for a free form.
+  amount: number
+}
+
+// The open form the teacher chose to promote on the website's home page, if any. Read each
+// time, so promoting or stopping on Testkart shows at once.
+export async function promotedForm(
+  teacherId: number
+): Promise<PromotedForm | null> {
+  if (!hasDatabase()) return null
+  try {
+    const { rows } = await db().query<{
+      id: string
+      title: string
+      description: string | null
+      cover_url: string | null
+      amount: string
+    }>(
+      `select id, title, description, cover_url, amount from teach_forms
+       where teacher_id = $1 and promote and published and event_id is null
+       limit 1`,
+      [teacherId]
+    )
+    const row = rows[0]
+    return row
+      ? {
+          id: row.id,
+          title: row.title,
+          description: row.description ?? "",
+          coverUrl: row.cover_url,
+          amount: Number(row.amount),
+        }
+      : null
+  } catch (e) {
+    console.error("[forms] promoted", e instanceof Error ? e.message : e)
     return null
   }
 }

@@ -1,11 +1,18 @@
 import type { LucideIcon } from "lucide-react"
 import type { Slide } from "@/components/site/banners"
 import type { Tone } from "@/components/site/tone"
+import { DEFAULT_POST_TYPE } from "@/lib/post-types"
 import type { PostSummary } from "@/lib/posts"
 import type { Item, Kind, Shelf } from "@/lib/product"
 import type { StoreReview } from "@/lib/reviews"
 import type { SocialLink } from "@/lib/social-links"
 import type { StoreContext } from "@/lib/store"
+
+export function postsHeading(posts: PostSummary[]) {
+  return posts.every((p) => p.type === DEFAULT_POST_TYPE)
+    ? "From the blog"
+    : "Latest posts"
+}
 
 // Everything a theme's home page can show. app/page.tsx loads it once for all themes.
 export type HomeData = {

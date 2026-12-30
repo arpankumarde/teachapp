@@ -30,14 +30,14 @@ export type EventSummary = {
 }
 
 export type StoreEvent = EventSummary & {
-  id: number
+  id: string
   content: string
   // Null when there is no limit.
   seatsLeft: number | null
 }
 
 type Row = {
-  id: number
+  id: string
   slug: string
   title: string
   content: string
@@ -77,13 +77,13 @@ export function registerPath(slug: string) {
 }
 
 // Without it an event would only look free: Testkart still refuses to register anyone unpaid.
-async function paymentsOf(eventIds: number[]) {
-  const payments = new Map<number, EventPayment>()
+async function paymentsOf(eventIds: string[]) {
+  const payments = new Map<string, EventPayment>()
   if (!eventIds.length) return payments
   try {
     const { rows } = await db().query<{
       id: string
-      event_id: number
+      event_id: string
       amount: string
     }>(
       `select id, event_id, amount from teach_forms

@@ -19,18 +19,20 @@ import "./globals.css"
 import { ClientContext } from "@/components/client-context"
 import { SiteChrome } from "@/components/site/chrome"
 import { EventsHeadline } from "@/components/site/events-headline"
-import type { Brand, NavItem } from "@/components/site/shell"
+import type { Brand } from "@/components/site/shell"
 import { StoreTrackers } from "@/components/site/store-trackers"
 import { ThemeProvider } from "@/components/site/theme-context"
 import { THEME_PARTS } from "@/components/themes"
 import { Toaster } from "@/components/ui/toast"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { DEFAULT_APPEARANCE, shownColumns, shownLinks } from "@/lib/appearance"
 import { readCart } from "@/lib/cart"
-import { freeShelvesOf, getProfile, shelvesOf } from "@/lib/catalog"
+import { getProfile, shelvesOf } from "@/lib/catalog"
 import { getEvents, openInvites } from "@/lib/events"
 import { getStorePages } from "@/lib/policies"
 import { getPosts } from "@/lib/posts"
 import { getUser } from "@/lib/session"
+import { browseDestinations, footerDestinations } from "@/lib/site-links"
 import { socialLinks } from "@/lib/social-links"
 import { getStore } from "@/lib/store"
 import { getTheme } from "@/lib/store-theme"
@@ -137,7 +139,12 @@ async function getSite() {
     store,
     profile,
     pages,
-    hasBlog: posts.length > 0,
+    destinations: browseDestinations({
+      profile,
+      posts,
+      ownTypes: store.postTypes,
+      hasEvents: events.length > 0,
+    }),
     invites: openInvites(events),
   }
 }
@@ -186,21 +193,14 @@ export default async function RootLayout({
   }
 
   const shelves = site?.profile ? shelvesOf(site.profile) : []
-  const browse: NavItem[] = site?.profile
-    ? [
-        ...shelves.map((s) => ({
-          href: `/${s.path}`,
-          label: s.label,
-        })),
-        ...(freeShelvesOf(site.profile).length
-          ? [{ href: "/free", label: "Free" }]
-          : []),
-      ]
-    : []
-  if (site?.hasBlog) browse.push({ href: "/blog", label: "Blog" })
-  const policies: NavItem[] = site
-    ? site.pages.map((p) => ({ href: p.path, label: p.title }))
-    : []
+  const appearance = site?.store.appearance ?? DEFAULT_APPEARANCE
+  const destinations = site?.destinations ?? []
+  const footerLinks = footerDestinations(
+    destinations,
+    site?.pages ?? [],
+    !!user
+  )
+  const socials = socialLinks(site?.profile?.teacher.socialLinks)
 
   return (
     <html
@@ -226,7 +226,14 @@ export default async function RootLayout({
                   <div className="sticky top-0 z-40">
                     <Header
                       brand={brand}
-                      nav={browse}
+                      nav={shownLinks(destinations, appearance.nav?.items)}
+                      info={
+                        appearance.nav
+                          ? []
+                          : destinations.filter(
+                              (d) => d.id === "about" || d.id === "contact"
+                            )
+                      }
                       signedIn={!!user}
                       showCart={!site?.profile || shelves.length > 0}
                       cartCount={cart.length}
@@ -236,12 +243,17 @@ export default async function RootLayout({
                 }
                 footer={
                   <Footer
-                    brand={brand}
-                    browse={browse}
-                    policies={policies}
-                    socials={socialLinks(site?.profile?.teacher.socialLinks)}
+                    brand={
+                      appearance.footer?.showTagline === false
+                        ? { ...brand, tagline: null }
+                        : brand
+                    }
+                    columns={shownColumns(footerLinks, appearance)}
+                    socials={
+                      appearance.footer?.showSocials === false ? [] : socials
+                    }
                     host={site ? new URL(site.store.origin).host : "teachapp"}
-                    signedIn={!!user}
+                    hasShop={shelves.length > 0}
                   />
                 }
               >

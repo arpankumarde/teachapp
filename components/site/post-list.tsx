@@ -9,7 +9,8 @@ const PAGE_SIZE = 12
 
 type PostPage = { page: number; pages: number; posts: PostSummary[] }
 
-// One page of the posts, or null when the address asks for a page that is not there.
+// One page of the posts, or null when the address asks for a page that is not there. Without posts
+// there is no first page either.
 export function pageOf(
   posts: PostSummary[],
   raw: string | string[] = "1"
@@ -31,16 +32,18 @@ export function pagePath(path: string, page: number) {
 function CategoryLinks({
   categories,
   path,
+  all,
 }: {
   categories: PostCategory[]
   path: string
+  all: { href: string; label: string }
 }) {
   const links = [
-    { href: "/blog", label: "All posts" },
+    all,
     ...categories.map((c) => ({ href: categoryPath(c.slug), label: c.name })),
   ]
   return (
-    <nav aria-label="Blog categories">
+    <nav aria-label="Categories">
       <ul className="-mx-1 flex gap-2 overflow-x-auto p-1 sm:flex-wrap">
         {links.map(({ href, label }) => (
           <li key={href} className="shrink-0 sm:shrink">
@@ -62,21 +65,24 @@ export function PostList({
   path,
   view: { page, pages, posts },
   categories,
+  all,
 }: {
   path: string
   view: PostPage
   categories: PostCategory[]
+  // The link before the categories, to the list without one.
+  all: { href: string; label: string }
 }) {
   const link = buttonVariants({ variant: "outline", size: "lg" })
   return (
     <div className={cn(CONTAINER, "flex flex-col gap-8 pt-8")}>
       {categories.length > 0 && (
-        <CategoryLinks categories={categories} path={path} />
+        <CategoryLinks categories={categories} path={path} all={all} />
       )}
       <PostGrid posts={posts} heading="h2" />
       {pages > 1 && (
         <nav
-          aria-label="Blog pages"
+          aria-label="Pages of posts"
           className="flex items-center justify-center gap-4"
         >
           {page > 1 && (

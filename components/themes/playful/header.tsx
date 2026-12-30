@@ -17,6 +17,7 @@ const ROUND =
 export function PlayfulHeader({
   brand,
   nav,
+  info,
   signedIn,
   showCart,
   cartCount,
@@ -92,6 +93,7 @@ export function PlayfulHeader({
           )}
           <PlayfulMenu
             items={nav}
+            info={info}
             signedIn={signedIn}
             showSearch={showCart}
             className="-me-2 lg:hidden"
