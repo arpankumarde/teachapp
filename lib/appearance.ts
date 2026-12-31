@@ -4,9 +4,9 @@
 // the same rules for its preview; change both sides together. Anything unreadable counts as not
 // chosen, so a store always draws.
 
-export const POST_LAYOUTS = ["list", "cards", "comfortable"] as const
+export const POST_LAYOUTS = ["list", "cards", "simple"] as const
 export type PostLayout = (typeof POST_LAYOUTS)[number]
-export const DEFAULT_POST_LAYOUT: PostLayout = "cards"
+export const DEFAULT_POST_LAYOUT: PostLayout = "list"
 
 // auto: only while there is something behind it. always: also when its page is empty.
 type LinkShow = "auto" | "always" | "hidden"

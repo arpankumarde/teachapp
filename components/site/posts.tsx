@@ -81,49 +81,23 @@ function PostCard({ post, label, heading: Heading }: CardProps) {
   )
 }
 
-// wide: across both columns, with the picture beside the text.
-function PostFeature({
-  post,
-  label,
-  heading: Heading,
-  wide,
-}: CardProps & { wide: boolean }) {
+// No picture, so the title and the date share a line where there is room.
+function PostLine({ post, label, heading: Heading }: CardProps) {
   return (
     <Link
       href={postPath(post)}
-      className={cn(CARD, "flex flex-col", wide && "md:flex-row")}
+      className="group flex flex-col gap-1 px-4 py-3.5 transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:px-5"
     >
-      <PostCover
-        post={post}
-        className={wide ? "md:aspect-auto md:min-h-80 md:w-1/2" : undefined}
-      />
-      <span
+      <Heading
         className={cn(
-          "flex min-w-0 flex-1 flex-col gap-3 p-5 sm:p-6",
-          wide && "md:justify-center md:p-9"
+          TITLE,
+          "line-clamp-3 min-w-0 text-base leading-snug font-semibold"
         )}
       >
+        {post.title}
+      </Heading>
+      <span className="sm:max-w-1/2 sm:shrink-0">
         <Meta post={post} label={label} />
-        <Heading
-          className={cn(
-            TITLE,
-            "line-clamp-4 text-xl leading-tight font-bold text-pretty sm:text-2xl",
-            wide && "md:text-[1.75rem]"
-          )}
-        >
-          {post.title}
-        </Heading>
-        {post.excerpt && (
-          <span className={cn(EXCERPT, "line-clamp-4 text-base sm:text-lg")}>
-            {post.excerpt}
-          </span>
-        )}
-        <span
-          aria-hidden
-          className="mt-auto pt-1 font-semibold text-primary md:mt-0"
-        >
-          Read more
-        </span>
       </span>
     </Link>
   )
@@ -132,7 +106,8 @@ function PostFeature({
 const GRIDS: Record<PostLayout, string> = {
   list: "flex flex-col gap-3",
   cards: "grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3",
-  comfortable: "grid gap-6 md:grid-cols-2 md:gap-8",
+  simple:
+    "flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-card shadow-card",
 }
 
 // Posts in the layout the teacher chose, unless the place only suits one.
@@ -158,24 +133,19 @@ export async function PostGrid({
         narrow && layout === "cards" && "lg:grid-cols-2"
       )}
     >
-      {posts.map((post, n) => {
+      {posts.map((post) => {
         const type = mixed ? findPostType(post.type, store?.postTypes) : null
         const card = {
           post,
           heading,
           label: type?.label ?? null,
         }
-        // An odd number of large cards would leave a gap, so the newest takes a full row.
-        const wide = layout === "comfortable" && n === 0 && posts.length % 2 > 0
         return (
-          <li
-            key={post.slug}
-            className={cn("min-w-0", wide && "md:col-span-2")}
-          >
+          <li key={post.slug} className="min-w-0">
             {layout === "list" ? (
               <PostRow {...card} />
-            ) : layout === "comfortable" ? (
-              <PostFeature {...card} wide={wide} />
+            ) : layout === "simple" ? (
+              <PostLine {...card} />
             ) : (
               <PostCard {...card} />
             )}

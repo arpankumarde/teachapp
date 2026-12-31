@@ -1,11 +1,11 @@
 import { ArrowRight } from "lucide-react"
-import Link from "next/link"
 import {
   BrandMark,
   currentYear,
   SOCIAL_ICONS,
   type SiteFooterProps,
 } from "@/components/site/shell"
+import { TopLink } from "@/components/site/top-link"
 import { buttonVariants } from "@/components/ui/button"
 import { poweredByUrl } from "@/lib/hosts"
 import { cn } from "@/lib/utils"
@@ -45,7 +45,7 @@ export function PlayfulFooter({
               )}
             </div>
             {hasShop && (
-              <Link
+              <TopLink
                 href="/shop"
                 className={cn(
                   buttonVariants({ size: "lg" }),
@@ -54,7 +54,7 @@ export function PlayfulFooter({
               >
                 See everything in the store
                 <ArrowRight aria-hidden />
-              </Link>
+              </TopLink>
             )}
             {socials.length > 0 && (
               <ul aria-label="Social links" className="flex flex-wrap gap-2.5">
@@ -104,9 +104,9 @@ export function PlayfulFooter({
                 >
                   {c.links.map((l) => (
                     <li key={l.id}>
-                      <Link href={l.href} className={LINK}>
+                      <TopLink href={l.href} className={LINK}>
                         {l.label}
-                      </Link>
+                      </TopLink>
                     </li>
                   ))}
                 </ul>

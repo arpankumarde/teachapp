@@ -18,6 +18,7 @@ import { poweredByUrl } from "@/lib/hosts"
 import type { SocialLink } from "@/lib/social-links"
 import { cn } from "@/lib/utils"
 import { NavLinks } from "./nav-links"
+import { TopLink } from "./top-link"
 
 export const CONTAINER = "mx-auto w-full max-w-6xl px-4 sm:px-6"
 
@@ -35,7 +36,7 @@ export function BrandMark({
   className?: string
 }) {
   return (
-    <Link
+    <TopLink
       href="/"
       className={cn(
         "flex min-w-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
@@ -51,7 +52,7 @@ export function BrandMark({
       <span className="truncate text-xl leading-normal font-bold">
         {brand.name}
       </span>
-    </Link>
+    </TopLink>
   )
 }
 
@@ -138,13 +139,13 @@ function FooterLinks({ title, links }: FooterColumn) {
     <nav aria-label={title} className="flex flex-col gap-2.5 text-[0.9375rem]">
       <h2 className="font-semibold">{title}</h2>
       {links.map((l) => (
-        <Link
+        <TopLink
           key={l.id}
           href={l.href}
           className="w-fit rounded-sm text-footer-muted outline-none hover:text-background hover:underline focus-visible:ring-3 focus-visible:ring-footer-muted"
         >
           {l.label}
-        </Link>
+        </TopLink>
       ))}
     </nav>
   )
